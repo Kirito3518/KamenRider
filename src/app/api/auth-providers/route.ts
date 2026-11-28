@@ -1,7 +1,8 @@
-import { enabledProviders } from "@/lib/auth";
+import { enabledProviderFlags, getAuth } from "@/lib/auth";
 import { connection } from "next/server";
 
 export async function GET() {
   await connection();
-  return Response.json(enabledProviders, { headers: { "Cache-Control": "no-store" } });
+  const auth = await getAuth();
+  return Response.json(enabledProviderFlags(auth), { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { requireSession } from "@/lib/session";
-import { enabledProviders, getAuth } from "@/lib/auth";
+import { enabledProviderFlags, getAuth } from "@/lib/auth";
 import { AccountSettings } from "@/components/auth/account-settings";
 import { Navbar } from "@/components/ui/layout/Navbar";
 import { Footer } from "@/components/ui/layout/Footer";
@@ -28,7 +28,7 @@ async function Account() {
         id: a.id,
         providerId: a.providerId,
       }))}
-      providers={enabledProviders}
+      providers={enabledProviderFlags(auth)}
     />
   );
 }

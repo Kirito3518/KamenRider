@@ -9,16 +9,49 @@ import { connection } from "next/server";
 import { createAvatarAllocator } from "@/lib/avatar-assignment";
 import { defaultAvatars } from "@/lib/avatars";
 import { roleField } from "@/lib/auth-schema";
+import {
+  authProviderStateStamp,
+  ensureAuthProviderSettingsSchema,
+  resolveSocialProviders,
+} from "@/lib/auth-provider-settings";
 
-export const enabledProviders = {
-  google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-  discord: !!(
-    process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET
-  ),
-};
+export type AuthInstance = Awaited<ReturnType<typeof getAuth>>;
 
-// Initialize only at request time so builds never create databases or need secrets.
+/**
+ * Google/Discord login is configurable from the admin settings page. The
+ * resolved provider configuration lives in `auth_provider_settings` (with
+ * legacy env-var fallback) and `getAuth` rebuilds the better-auth instance as
+ * soon as it changes, so settings apply without a server restart.
+ */
+export function enabledProviderFlags(auth: AuthInstance): { google: boolean; discord: boolean } {
+  const providers =
+    (auth.options as { socialProviders?: Record<string, unknown> }).socialProviders ?? {};
+  return {
+    google: "google" in providers,
+    discord: "discord" in providers,
+  };
+}
+
+// The SQLite handle is shared across better-auth rebuilds so admin provider
+// changes never leak connections. It is opened lazily at request time so
+// builds never create databases or need secrets.
+let sharedDatabase: Database.Database | undefined;
+function openDatabase(): Database.Database {
+  if (sharedDatabase) return sharedDatabase;
+  const dbPath = resolve(
+    /* turbopackIgnore: true */ process.env.AUTH_DATABASE_PATH ||
+      "data/auth.sqlite",
+  );
+  mkdirSync(dirname(dbPath), { recursive: true });
+  sharedDatabase = new Database(dbPath);
+  sharedDatabase.pragma("journal_mode = WAL");
+  sharedDatabase.pragma("foreign_keys = ON");
+  return sharedDatabase;
+}
+
 let instance: ReturnType<typeof initialize> | undefined;
+let instanceStamp: string | null = null;
+
 function initialize() {
   const production = process.env.NODE_ENV === "production";
   let secret = process.env.BETTER_AUTH_SECRET;
@@ -31,11 +64,11 @@ function initialize() {
       "Set BETTER_AUTH_URL and BETTER_AUTH_SECRET (at least 32 characters) before starting production.",
     );
   }
+  const database = openDatabase();
   const dbPath = resolve(
     /* turbopackIgnore: true */ process.env.AUTH_DATABASE_PATH ||
       "data/auth.sqlite",
   );
-  mkdirSync(dirname(dbPath), { recursive: true });
   if (!secret) {
     const secretPath = resolve(dirname(dbPath), ".auth-secret");
     try {
@@ -54,10 +87,9 @@ function initialize() {
       secret = readFileSync(secretPath, "utf8");
     }
   }
-  const database = new Database(dbPath);
-  database.pragma("journal_mode = WAL");
-  database.pragma("foreign_keys = ON");
   const assignAvatar = createAvatarAllocator(database, defaultAvatars);
+  ensureAuthProviderSettingsSchema(database);
+  const socialProviders = resolveSocialProviders(database);
   const options = {
     appName: "KamenRaiderPlay",
     baseURL,
@@ -74,24 +106,7 @@ function initialize() {
       minPasswordLength: 8,
       maxPasswordLength: 128,
     },
-    socialProviders: {
-      ...(enabledProviders.google
-        ? {
-            google: {
-              clientId: process.env.GOOGLE_CLIENT_ID!,
-              clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            },
-          }
-        : {}),
-      ...(enabledProviders.discord
-        ? {
-            discord: {
-              clientId: process.env.DISCORD_CLIENT_ID!,
-              clientSecret: process.env.DISCORD_CLIENT_SECRET!,
-            },
-          }
-        : {}),
-    },
+    socialProviders,
     account: {
       encryptOAuthTokens: true,
       accountLinking: {
@@ -124,8 +139,24 @@ function initialize() {
   });
 }
 
+/**
+ * Returns the better-auth instance, rebuilding it whenever the administrable
+ * Google/Discord settings change. Changes therefore apply immediately to new
+ * requests without a server restart.
+ */
 export async function getAuth() {
   await connection();
-  instance ??= initialize();
+  if (!instance) {
+    instance = initialize();
+  }
+  const auth = await instance;
+  const database = auth.options.database as unknown as Database.Database;
+  const stamp = authProviderStateStamp(database);
+  if (instanceStamp !== null && stamp !== instanceStamp) {
+    instanceStamp = stamp;
+    instance = initialize();
+    return instance;
+  }
+  instanceStamp = stamp;
   return instance;
 }

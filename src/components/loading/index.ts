@@ -26,6 +26,7 @@ export {
   AdminTopupsPageSkeleton,
   AdminUsersPageSkeleton,
   AgentReleasesPageSkeleton,
+  AuthProviderSettingsPageSkeleton,
   HistoryPageSkeleton,
   SitePageSkeleton,
   SunshineSettingsPageSkeleton,

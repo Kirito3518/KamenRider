@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { History, Home, KeyRound, LayoutDashboard, Monitor, Package, Settings2, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
+import { History, Home, KeyRound, LayoutDashboard, LogIn, Monitor, Package, Settings2, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem } from "@/components/ui/sidebar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { NavMain } from "@/components/shadcn-space/blocks/sidebar-01/nav-main";
@@ -25,6 +25,7 @@ export function AppSidebar() {
         { title: "สมาชิก", href: "/admin/users", icon: Users },
         { title: "ตั้งค่าเติมเงิน", href: "/admin/settings/topup", icon: Settings2 },
         { title: "ตั้งค่า Sunshine", href: "/admin/settings/sunshine", icon: KeyRound },
+        { title: "ตั้งค่าการเข้าสู่ระบบ", href: "/admin/settings/auth", icon: LogIn },
       ]} />
       <NavMain title="ทางลัด" items={[
         { title: "กลับหน้าเว็บไซต์", href: "/", icon: Home },

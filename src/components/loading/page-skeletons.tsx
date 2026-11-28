@@ -314,3 +314,16 @@ export function SunshineSettingsPageSkeleton() {
     </PageSkeleton>
   );
 }
+
+/** Loading preset for `/admin/settings/auth` (Google/Discord provider cards). */
+export function AuthProviderSettingsPageSkeleton() {
+  return (
+    <PageSkeleton label="กำลังโหลดการตั้งค่าการเข้าสู่ระบบ">
+      <PageHeaderSkeleton withActions actionCount={1} />
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <SkeletonBlock className="h-80" />
+        <SkeletonBlock className="h-80" />
+      </div>
+    </PageSkeleton>
+  );
+}
