@@ -1,4 +1,5 @@
-import { machineApi, segment, integer, text } from "@/lib/machine-api";
+import { machineApi, segment, integer, text, imageUrl as validateImageUrl } from "@/lib/machine-api";
+import { publicMachineImageUrl } from "@/lib/public-machines";
 export async function PATCH(
   r: Request,
   { params }: { params: Promise<{ machineId: string }> },
@@ -17,11 +18,23 @@ export async function PATCH(
     const availability =
       b.availability === undefined ? undefined : String(b.availability);
     let vncLocalIp: string | null;
-    if (b.vncLocalIp === undefined) {
-      const machines = await call<Array<{ machineId: string; vncLocalIp: string | null }>>("/internal/machines");
-      vncLocalIp = machines.find((machine) => machine.machineId === machineId)?.vncLocalIp ?? null;
+    let imageUrl: string | null;
+    if (b.vncLocalIp === undefined || b.imageUrl === undefined) {
+      const machines = await call<Array<{ machineId: string; vncLocalIp: string | null; imageUrl?: string | null }>>("/internal/machines");
+      const current = machines.find((machine) => machine.machineId === machineId);
+      vncLocalIp =
+        b.vncLocalIp === undefined
+          ? (current?.vncLocalIp ?? null)
+          : b.vncLocalIp == null
+            ? null
+            : text(b.vncLocalIp);
+      imageUrl =
+        b.imageUrl === undefined
+          ? publicMachineImageUrl(current?.imageUrl)
+          : validateImageUrl(b.imageUrl);
     } else {
       vncLocalIp = b.vncLocalIp == null ? null : text(b.vncLocalIp);
+      imageUrl = validateImageUrl(b.imageUrl);
     }
     const body = {
       displayName: text(b.displayName),
@@ -29,6 +42,7 @@ export async function PATCH(
       moonlightPort: integer(b.moonlightPort, 1, 65535),
       sunshinePort: integer(b.sunshinePort, 1, 65535),
       vncLocalIp,
+      imageUrl,
       ...(b.parsecEnabled === undefined ? {} : { parsecEnabled: b.parsecEnabled }),
       ...(availability === undefined ? {} : { availability }),
     };

@@ -51,6 +51,8 @@ export type MachineMetadataInput = {
   vncLocalIp: string | null;
   parsecEnabled: boolean;
   availability: string;
+  /** http/https URL shown on the rent page, or null to clear. */
+  imageUrl: string | null;
 };
 
 export type MachineSettingsMode = "settings" | "approve";
@@ -63,6 +65,7 @@ type SettingsDraft = {
   moonlightPort: string;
   sunshinePort: string;
   vncDraft: string;
+  imageUrl: string;
 };
 
 type NetworkCheck =
@@ -88,12 +91,26 @@ function draftFromMachine(machine: Machine | null): SettingsDraft {
     moonlightPort: machine ? String(machine.moonlightPort) : "",
     sunshinePort: machine ? String(machine.sunshinePort) : "",
     vncDraft: machine?.vncLocalIp ?? "",
+    imageUrl: machine?.imageUrl ?? "",
   };
 }
 
 const portErrorText = "พอร์ตต้องเป็นจำนวนเต็มระหว่าง 1–65535";
 const vncErrorText =
   "กรอก IPv4 LAN ส่วนตัว (10/8, 172.16/12, 192.168/16) หรือ IPv6 ULA เท่านั้น";
+const imageErrorText = "ลิงก์รูปต้องขึ้นต้นด้วย http:// หรือ https:// และยาวไม่เกิน 2048 ตัวอักษร";
+
+function isValidImageUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true; // เว้นว่าง = ไม่มีรูป
+  if (trimmed.length > 2048) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 function ReadOnlyRows({ rows }: { rows: Array<{ label: string; value: string; mono?: boolean }> }) {
   return (
@@ -117,6 +134,7 @@ function GeneralTab({
   submitted,
   nameError,
   priceError,
+  imageError,
   disabled,
   approveMode,
   onReject,
@@ -127,6 +145,7 @@ function GeneralTab({
   submitted: boolean;
   nameError: string;
   priceError: string;
+  imageError: string;
   disabled: boolean;
   approveMode: boolean;
   onReject: (machine: Machine) => Promise<void>;
@@ -134,7 +153,9 @@ function GeneralTab({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [rejectError, setRejectError] = useState("");
+  const [imageFailed, setImageFailed] = useState(false);
   const pending = isPendingMachine(machine);
+  const previewUrl = isValidImageUrl(draft.imageUrl) ? draft.imageUrl.trim() : "";
 
   async function rejectMachine() {
     if (rejecting) return;
@@ -191,6 +212,50 @@ function GeneralTab({
           </Field>
         </div>
       </FieldGroup>
+      <Field data-invalid={submitted && Boolean(imageError)}>
+        <FieldLabel htmlFor="machine-image-url">รูปเครื่อง (ลิงก์ URL)</FieldLabel>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <Input
+            id="machine-image-url"
+            type="url"
+            inputMode="url"
+            placeholder="https://example.com/machine.jpg"
+            value={draft.imageUrl}
+            maxLength={2048}
+            aria-invalid={submitted && Boolean(imageError)}
+            disabled={disabled}
+            onChange={(event) => {
+              setImageFailed(false);
+              onChange({ imageUrl: event.currentTarget.value });
+            }}
+          />
+          <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-muted/40 sm:size-28">
+            {previewUrl && !imageFailed ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={previewUrl}
+                src={previewUrl}
+                alt="ตัวอย่างรูปเครื่อง"
+                referrerPolicy="no-referrer"
+                className="aspect-square size-full object-cover"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <span className="flex aspect-square size-full items-center justify-center text-center text-[10px] leading-tight text-muted-foreground">
+                {previewUrl ? "โหลดรูปตัวอย่างไม่ได้" : "ตัวอย่าง 1:1"}
+              </span>
+            )}
+          </div>
+        </div>
+        {submitted && imageError ? (
+          <FieldError>{imageError}</FieldError>
+        ) : (
+          <FieldDescription>
+            แสดงบนหน้าเช่าเป็นรูปสี่เหลี่ยมจัตุรัส 1:1 — ระบบจะครอปตรงกลาง ไม่ยืดหรือบีบรูป
+            เว้นว่างได้หากเครื่องนี้ไม่มีรูป
+          </FieldDescription>
+        )}
+      </Field>
       <Field>
         <label className="flex items-start gap-3 text-sm">
           <input
@@ -538,6 +603,8 @@ export function MachineSettingsDialog({
     Number.isSafeInteger(priceValue) && priceValue >= 1
       ? ""
       : "ราคาต้องเป็นจำนวนเต็มบาทตั้งแต่ 1 บาท";
+  const trimmedImageUrl = draft.imageUrl.trim();
+  const imageError = isValidImageUrl(draft.imageUrl) ? "" : imageErrorText;
   const moonlightPort = parsePort(draft.moonlightPort);
   const sunshinePort = parsePort(draft.sunshinePort);
   const vncTarget = draft.vncDraft.trim()
@@ -553,7 +620,7 @@ export function MachineSettingsDialog({
     setSubmitted(true);
     setSaveError("");
     if (!machine || saving) return false;
-    if (nameError || priceError) {
+    if (nameError || priceError || imageError) {
       setTab("general");
       return false;
     }
@@ -571,6 +638,7 @@ export function MachineSettingsDialog({
         vncLocalIp: vncTarget,
         parsecEnabled: draft.parsecEnabled,
         availability: draft.availability,
+        imageUrl: trimmedImageUrl || null,
       });
       return true;
     } catch (cause) {
@@ -679,6 +747,7 @@ export function MachineSettingsDialog({
                     submitted={submitted}
                     nameError={nameError}
                     priceError={priceError}
+                    imageError={imageError}
                     disabled={saving || approving}
                     approveMode={approveMode}
                     onReject={onReject}

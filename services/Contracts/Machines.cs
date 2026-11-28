@@ -12,6 +12,8 @@ public record MachineUpdate(string DisplayName, long HourlyPriceMinorUnits, int 
     public bool? ParsecEnabled { get; init; }
     /// <summary>rentable, maintenance or disabled; omitted means unchanged.</summary>
     public string? Availability { get; init; }
+    /// <summary>Admin-set display image URL shown on the rent page; null clears it.</summary>
+    public string? ImageUrl { get; init; }
 }
 public record MachineDto(string MachineId, string ApprovalStatus, string DisplayName, long HourlyPriceMinorUnits, string LocalIp, string MacAddress, int MoonlightPort, int SunshinePort, long ConfigRevision, DateTimeOffset? LastSeenAt, string? BootId, string Readiness, string? AgentVersion, string? ApprovedBy, DateTimeOffset? ApprovedAt) {
     public long? AppliedConfigRevision {get;init;}
@@ -37,6 +39,8 @@ public record MachineDto(string MachineId, string ApprovalStatus, string Display
     public bool ParsecAvailable { get; init; }
     /// <summary>Admin-controlled availability mode: rentable, maintenance or disabled.</summary>
     public string Availability { get; init; } = "rentable";
+    /// <summary>Admin-set display image URL shown on the rent page; display data only.</summary>
+    public string? ImageUrl { get; init; }
     /// <summary>Derived lifecycle state shown to customers and administrators.</summary>
     public string OperationalState { get; init; } = "unknown";
     /// <summary>When the post-lease cleaning window ends (null when not clearing).</summary>

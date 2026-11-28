@@ -930,7 +930,9 @@ public static class ControllerDatabaseMaintenance
         using (var machines = connection.CreateCommand())
         {
             machines.Transaction = transaction;
-            machines.CommandText = "SELECT COUNT(*) FROM machines WHERE ram_bytes<0 OR sunshine_credential_revision<0 OR length(hostname)>128 OR length(cpu)>128 OR length(gpu)>256";
+            machines.CommandText = userVersion >= 29
+                ? "SELECT COUNT(*) FROM machines WHERE ram_bytes<0 OR sunshine_credential_revision<0 OR length(hostname)>128 OR length(cpu)>128 OR length(gpu)>256 OR length(image_url)>2048"
+                : "SELECT COUNT(*) FROM machines WHERE ram_bytes<0 OR sunshine_credential_revision<0 OR length(hostname)>128 OR length(cpu)>128 OR length(gpu)>256";
             if (Convert.ToInt64(machines.ExecuteScalar(), CultureInfo.InvariantCulture) != 0)
                 throw new InvalidDataException("Controller database has invalid Agent-reported machine profile values.");
         }
@@ -1226,7 +1228,7 @@ public static class ControllerDatabaseMaintenance
 
     internal static void ValidateCanonicalSchema(SqliteConnection connection, long expectedVersion, SqliteTransaction? transaction = null)
     {
-        if (expectedVersion is < 0 or > 28)
+        if (expectedVersion is < 0 or > 29)
             throw new InvalidDataException("Controller database version is outside the supported migration range.");
 
         var checkpoints = expectedSchemas.GetOrAdd(expectedVersion, BuildCanonicalSchemas);
@@ -1309,7 +1311,7 @@ public static class ControllerDatabaseMaintenance
 
     private static IReadOnlyList<IReadOnlyDictionary<string, SchemaObject>> BuildCanonicalSchemas(long version)
     {
-        if (version is not (0 or 2 or 3 or >= 4 and <= 28))
+        if (version is not (0 or 2 or 3 or >= 4 and <= 29))
             return [];
 
         var connectionString = new SqliteConnectionStringBuilder { DataSource = ":memory:", ForeignKeys = true, Pooling = false }.ToString();

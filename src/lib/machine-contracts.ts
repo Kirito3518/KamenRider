@@ -37,6 +37,8 @@ export type Machine = {
   parsecAvailable?: boolean;
   /** Admin-controlled availability mode: rentable, maintenance or disabled. */
   availability?: string;
+  /** Admin-set display image URL shown on the rent page; display data only. */
+  imageUrl?: string | null;
   /** Derived lifecycle state: available, awaitingPower, booting, busy, clearing, onlineIdle, ... */
   operationalState?: string;
   /** End of the 30-second post-lease clearing window, when applicable. */

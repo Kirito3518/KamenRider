@@ -31,6 +31,8 @@ export type RentalMachine = {
   priceSatang: number;
   status: MachineStatus;
   game: string;
+  /** Admin-set display image URL (http/https only); square-cropped on render. */
+  imageUrl?: string | null;
 };
 
 export const machineStatusLabels: Record<MachineStatus, string> = {

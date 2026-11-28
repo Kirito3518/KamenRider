@@ -80,3 +80,20 @@ export function text(value: unknown) {
     throw new TypeError("Invalid text");
   return value;
 }
+/** Validates an admin-set machine image URL; empty/null clears the image. */
+export function imageUrl(value: unknown) {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string" || value.length > 2048)
+    throw new TypeError("Invalid imageUrl");
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new TypeError("Invalid imageUrl");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
+    throw new TypeError("Invalid imageUrl");
+  return trimmed;
+}

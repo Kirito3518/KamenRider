@@ -49,6 +49,7 @@ describe("toPublicMachines", () => {
         ramBytes: 34_359_738_368,
         storage: "—",
         game: "",
+        imageUrl: null,
       },
     ]);
 

@@ -3,6 +3,24 @@ import { formatSpec, ramGibibytes } from "@/lib/machine-specs";
 import type { MachineStatus, RentalMachine } from "@/lib/rental-machines";
 
 /**
+ * Only http(s) URLs are safe to hand to a customer browser. Anything else
+ * (file:, data:, javascript:, or anything unparseable) is dropped.
+ */
+export function publicMachineImageUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  return trimmed;
+}
+
+/**
  * Customer-facing machine list mapping. Only explicitly approved machines that
  * the Controller reports as rentable are exposed, and only display-safe fields
  * are returned. Hardware specs (CPU/GPU/RAM) are Agent-reported display data.
@@ -41,6 +59,7 @@ export function toPublicMachines(machines: Machine[]): RentalMachine[] {
           : 0,
       storage: "—",
       game: "",
+      imageUrl: publicMachineImageUrl(m.imageUrl),
     }));
 }
 

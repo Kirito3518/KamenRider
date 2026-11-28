@@ -46,4 +46,20 @@ public class MachineAdminTests {
  Assert.Equal(300L,db.List().Single().HourlyPriceMinorUnits);
  }finally{File.Delete(path);}
  }
+ [Fact] public void MachineImageUrlStoresClearsAndRejectsInvalidValues(){
+ var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".db");
+ try{
+ using var db=new ControllerDatabase(path);using var key=ECDsa.Create();
+ db.EnrollWithTicket(new("pc",Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()),"192.0.2.1","001122334455",1,2));
+ Assert.Null(db.List().Single().ImageUrl);
+ var updated=db.Update("pc",new MachineUpdate("PC",100,1,2){ImageUrl="  https://example.com/pc.jpg  "},1);
+ Assert.Equal("https://example.com/pc.jpg",updated.ImageUrl);
+ Assert.Equal("https://example.com/pc.jpg",db.List().Single().ImageUrl);
+ var cleared=db.Update("pc",new MachineUpdate("PC",100,1,2){ImageUrl="   "},updated.ConfigRevision);
+ Assert.Null(cleared.ImageUrl);
+ Assert.Null(db.List().Single().ImageUrl);
+ Assert.Throws<ArgumentException>(()=>db.Update("pc",new MachineUpdate("PC",100,1,2){ImageUrl="javascript:alert(1)"},cleared.ConfigRevision));
+ Assert.Throws<ArgumentException>(()=>db.Update("pc",new MachineUpdate("PC",100,1,2){ImageUrl="not-a-url"},cleared.ConfigRevision));
+ }finally{File.Delete(path);}
+ }
 }

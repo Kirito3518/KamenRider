@@ -85,6 +85,7 @@ describe("GET /api/machines customer machine list", () => {
       ramBytes: 34_359_738_368,
       storage: "—",
       game: "",
+      imageUrl: null,
     });
 
     const raw = JSON.stringify(data);

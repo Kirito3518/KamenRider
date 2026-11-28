@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowUpRight, Cpu, Gpu, MemoryStick, Monitor } from "lucide-react";
 import {
   Card,
@@ -11,6 +12,33 @@ import { Button } from "@/components/ui/button";
 import { formatBalance } from "@/lib/money";
 import { formatRamBytes, formatSpec } from "@/lib/machine-specs";
 import { machineStatusLabels, type RentalMachine } from "@/lib/rental-machines";
+
+function MachineCover({ machine }: { machine: RentalMachine }) {
+  const [failed, setFailed] = useState(false);
+  const imageUrl = machine.imageUrl ?? null;
+  return (
+    <div className="-mt-(--card-spacing) aspect-square w-full shrink-0 overflow-hidden bg-muted/40">
+      {imageUrl && !failed ? (
+        // Admin-set display image; the container is a fixed 1:1 square and the
+        // image is center-cropped (object-cover), never stretched or squeezed.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={imageUrl}
+          src={imageUrl}
+          alt={`รูปเครื่อง ${machine.name || machine.id}`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <div className="flex size-full items-center justify-center">
+          <Monitor aria-hidden className="size-10 text-muted-foreground/60" strokeWidth={1.4} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function MachineCard({
   machine,
@@ -34,6 +62,7 @@ export function MachineCard({
       className="gap-5 rounded-3xl shadow-none"
       data-machine-id={machine.id}
     >
+      <MachineCover machine={machine} />
       <CardHeader className="gap-4">
         <div className="flex items-center justify-between gap-2">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
