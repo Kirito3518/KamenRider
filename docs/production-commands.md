@@ -9,8 +9,8 @@ Database migration / fresh-database generation / backup & restore commands: [dat
 ```powershell
 # ---------- EDIT ONLY THIS BLOCK (values used by later commands) ----------
 $MotherIp   = '192.168.1.10'        # Mother LAN IP
-$MotherDns  = 'kamen-prod'          # optional name; keep DNS for the cert SAN
-$RepoUrl    = 'https://github.com/Kirito3518/KamenRider.git'
+$MotherDns  = 'kaman-prod'          # optional name; keep DNS for the cert SAN
+$RepoUrl    = 'https://github.com/Kirito3518/kamenrider.git'
 $Src        = 'C:\KamenRaider\src'
 $CtrlOut    = 'C:\KamenRaider\Controller'
 $Certs      = 'C:\KamenRaider\certs'
@@ -29,7 +29,7 @@ $RunnerUser = "$env:USERDOMAIN\$env:USERNAME"   # account that will run the Cont
 
 ```powershell
 # USER · on the development PC
-cd C:\Users\User\Documents\kamenraiderplay
+cd C:\Users\User\Documents\kamanraiderplay
 git status --porcelain            # must be clean or only your own WIP
 git push origin master
 git ls-remote origin master       # must point at 6c729c0 or newer
@@ -70,7 +70,7 @@ Get-NetIPAddress -AddressFamily IPv4 | Where-Object InterfaceAlias -notmatch 'Lo
 
 ```powershell
 # USER · Mother
-New-Item -ItemType Directory -Force C:\KamenRaider | Out-Null
+New-Item -ItemType Directory -Force C:\KamanRaider | Out-Null
 git clone $RepoUrl $Src
 Set-Location $Src
 git log -1 --oneline              # expected: 6c729c0 docs: add production test deployment runbook
@@ -152,8 +152,11 @@ VNC viewer เปิด WebSocket `wss://.../admin/vnc` ไปที่ Controll
 # .env.local
 VNC_PUBLIC_WS_URL=wss://<public-host>/admin/vnc
 VNC_PROXY_TARGET=https://127.0.0.1:7443
-# ถ้า certificate ของ Controller ใช้ชื่อ/IP อื่น ให้ระบุ SNI:
-# VNC_PROXY_SERVERNAME=192.168.1.100
+# ถ้า certificate ของ Controller ใช้ DNS name อื่น (ไม่ใช่ 127.0.0.1) จึงระบุ SNI ได้:
+# VNC_PROXY_SERVERNAME=controller.internal
+# ห้ามใส่ IP address ใน VNC_PROXY_SERVERNAME: Node TLS จะโยน
+# "Setting the TLS ServerName to an IP address is not permitted" และ VNC จะเปิดไม่ได้
+# สำหรับ Controller cert CN=192.168.1.100 ให้เว้นค่านี้ว่าง (proxy ไม่ตรวจ cert อยู่แล้ว)
 ```
 
 ```powershell
