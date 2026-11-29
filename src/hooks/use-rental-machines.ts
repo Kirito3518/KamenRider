@@ -22,11 +22,18 @@ export type RentalMachinesState = {
   live: boolean;
   /** Human-readable connection problem, kept while stale data is displayed. */
   error: string | null;
+  /**
+   * Server clock minus local clock (ms), from the latest stream frame. Adding
+   * it to `Date.now()` gives an accurate "now" for lease countdowns. Null
+   * until the first server timestamp arrives.
+   */
+  serverTimeOffsetMs: number | null;
 };
 
 type MachinesEventPayload = {
   machines: RentalMachine[];
   version: string | null;
+  serverTimeUtc: string | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -66,6 +73,7 @@ function parseMachinesEvent(data: unknown): MachinesEventPayload | null {
   return {
     machines: parsed.machines,
     version: typeof parsed.version === "string" ? parsed.version : null,
+    serverTimeUtc: parseServerTimeUtc(parsed),
   };
 }
 
@@ -73,6 +81,19 @@ function parseStatusEvent(data: unknown): boolean | null {
   const parsed = parseJson(data);
   if (!isRecord(parsed) || typeof parsed.live !== "boolean") return null;
   return parsed.live;
+}
+
+/** Returns the server timestamp in ms, or null for a missing/invalid value. */
+function parseServerTimeUtc(data: unknown): string | null {
+  if (!isRecord(data) || typeof data.serverTimeUtc !== "string") return null;
+  const ms = Date.parse(data.serverTimeUtc);
+  return Number.isFinite(ms) ? data.serverTimeUtc : null;
+}
+
+/** Server timestamp in ms from raw event data, or null. */
+function eventServerTimeMs(data: unknown): number | null {
+  const raw = parseServerTimeUtc(parseJson(data));
+  return raw === null ? null : Date.parse(raw);
 }
 
 /**
@@ -94,6 +115,7 @@ export function useRentalMachines(): RentalMachinesState {
     loading: true,
     live: false,
     error: null,
+    serverTimeOffsetMs: null,
   });
 
   useEffect(() => {
@@ -124,6 +146,7 @@ export function useRentalMachines(): RentalMachinesState {
         loading: false,
         live: options.live ?? previous.live,
         error: null,
+        serverTimeOffsetMs: previous.serverTimeOffsetMs,
       }));
     }
 
@@ -135,6 +158,18 @@ export function useRentalMachines(): RentalMachinesState {
         live: options.live ?? previous.live,
         error: message,
       }));
+    }
+
+    /** Keeps the server-clock offset used for accurate lease countdowns. */
+    function recordServerTime(data: unknown) {
+      const serverMs = eventServerTimeMs(data);
+      if (serverMs === null) return;
+      const offsetMs = serverMs - Date.now();
+      setState((previous) =>
+        previous.serverTimeOffsetMs === offsetMs
+          ? previous
+          : { ...previous, serverTimeOffsetMs: offsetMs },
+      );
     }
 
     // ---------------------------------------------------------------- hydrate
@@ -262,6 +297,7 @@ export function useRentalMachines(): RentalMachinesState {
         if (!isCurrent()) return;
         lastEventAt = Date.now();
         reconnectAttempt = 0;
+        recordServerTime((event as MessageEvent).data);
         const payload = parseMachinesEvent((event as MessageEvent).data);
         if (payload === null) return;
         // Any valid frame proves the stream is carrying live data again.
@@ -286,6 +322,7 @@ export function useRentalMachines(): RentalMachinesState {
       stream.addEventListener("status", (event) => {
         if (!isCurrent()) return;
         lastEventAt = Date.now();
+        recordServerTime((event as MessageEvent).data);
         const live = parseStatusEvent((event as MessageEvent).data);
         if (live === null) return;
         streamLive = live;
@@ -301,9 +338,10 @@ export function useRentalMachines(): RentalMachinesState {
         }));
       });
 
-      stream.addEventListener("heartbeat", () => {
+      stream.addEventListener("heartbeat", (event) => {
         if (!isCurrent()) return;
         lastEventAt = Date.now();
+        recordServerTime((event as MessageEvent).data);
       });
 
       stream.addEventListener("open", () => {

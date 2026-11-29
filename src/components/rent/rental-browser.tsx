@@ -51,7 +51,7 @@ export function RentalBrowser() {
   const [sort, setSort] = useState<MachineSort>("name");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rentTriggerRef = useRef<HTMLButtonElement>(null);
-  const { machines: rentalMachines, loading, live, error } = useRentalMachines();
+  const { machines: rentalMachines, loading, live, error, serverTimeOffsetMs } = useRentalMachines();
   const selected =
     selectedId === null
       ? null
@@ -221,6 +221,7 @@ export function RentalBrowser() {
                         <MachineCard
                           key={machine.id}
                           machine={machine}
+                          clockOffsetMs={serverTimeOffsetMs ?? 0}
                           onSelect={(selectedMachine, trigger) => {
                             rentTriggerRef.current = trigger;
                             setSelectedId(selectedMachine.id);

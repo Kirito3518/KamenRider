@@ -39,6 +39,8 @@ export type Machine = {
   availability?: string;
   /** Admin-set display image URL shown on the rent page; display data only. */
   imageUrl?: string | null;
+  /** Expiry of the currently held lease; drives the busy countdown on the rent page. */
+  activeLeaseExpiresAtUtc?: string | null;
   /** Derived lifecycle state: available, awaitingPower, booting, busy, clearing, onlineIdle, ... */
   operationalState?: string;
   /** End of the 30-second post-lease clearing window, when applicable. */

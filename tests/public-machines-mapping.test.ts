@@ -50,6 +50,7 @@ describe("toPublicMachines", () => {
         storage: "—",
         game: "",
         imageUrl: null,
+        leaseExpiresAtUtc: null,
       },
     ]);
 
@@ -63,6 +64,18 @@ describe("toPublicMachines", () => {
       "secret-management-fingerprint",
     ])
       expect(raw).not.toContain(privateValue);
+  });
+
+  it("exposes the held-lease expiry only for busy machines", () => {
+    const machines = toPublicMachines([
+      controllerMachine({ operationalState: "busy", activeLeaseExpiresAtUtc: "2026-11-17T08:30:00.000Z" }),
+      controllerMachine({ machineId: "available-pc", operationalState: "available", activeLeaseExpiresAtUtc: "2026-11-17T08:30:00.000Z" }),
+      controllerMachine({ machineId: "bad-pc", operationalState: "busy", activeLeaseExpiresAtUtc: "not-a-date" }),
+    ]);
+
+    expect(machines[0].leaseExpiresAtUtc).toBe("2026-11-17T08:30:00.000Z");
+    expect(machines[1].leaseExpiresAtUtc).toBeNull();
+    expect(machines[2].leaseExpiresAtUtc).toBeNull();
   });
 
   it("uses neutral placeholders when the Agent has not reported hardware", () => {

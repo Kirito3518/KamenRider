@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Cpu, Gpu, MemoryStick, Monitor } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -11,7 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatBalance } from "@/lib/money";
 import { formatRamBytes, formatSpec } from "@/lib/machine-specs";
-import { machineStatusLabels, type RentalMachine } from "@/lib/rental-machines";
+import {
+  formatCountdown,
+  machineStatusLabels,
+  rentalStatusTone,
+  type RentalMachine,
+} from "@/lib/rental-machines";
 
 function MachineCover({ machine }: { machine: RentalMachine }) {
   const [failed, setFailed] = useState(false);
@@ -40,14 +46,55 @@ function MachineCover({ machine }: { machine: RentalMachine }) {
   );
 }
 
+/**
+ * Live remaining-lease ticker for a busy machine. Uses the server clock offset
+ * from the machines stream so an off-by-minutes browser clock cannot lie.
+ */
+function BusyCountdown({
+  expiresAtUtc,
+  clockOffsetMs,
+}: {
+  expiresAtUtc: string;
+  clockOffsetMs: number;
+}) {
+  const [remainingMs, setRemainingMs] = useState(() =>
+    new Date(expiresAtUtc).getTime() - (Date.now() + clockOffsetMs),
+  );
+  useEffect(() => {
+    const remaining = () =>
+      new Date(expiresAtUtc).getTime() - (Date.now() + clockOffsetMs);
+    // Expired on mount: the stream refresh will replace the card shortly.
+    if (remaining() <= 0) return;
+    const timer = window.setInterval(() => {
+      const ms = remaining();
+      setRemainingMs(ms);
+      if (ms <= 0) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [expiresAtUtc, clockOffsetMs]);
+  if (remainingMs <= 0) return <>{machineStatusLabels.busy}</>;
+  return (
+    <>
+      {machineStatusLabels.busy}
+      <span aria-hidden className="tabular-nums">
+        {" "}· เหลือ {formatCountdown(remainingMs)}
+      </span>
+    </>
+  );
+}
+
 export function MachineCard({
   machine,
+  clockOffsetMs = 0,
   onSelect,
 }: {
   machine: RentalMachine;
+  /** Server-minus-local clock (ms) from the live stream; keeps countdowns true. */
+  clockOffsetMs?: number;
   onSelect: (machine: RentalMachine, trigger: HTMLButtonElement) => void;
 }) {
   const available = machine.status === "available";
+  const busy = machine.status === "busy";
   const displayName = machine.name || machine.id;
   const ramLabel =
     machine.ramBytes > 0
@@ -55,6 +102,7 @@ export function MachineCard({
       : machine.ram > 0
         ? `${machine.ram} GB`
         : formatRamBytes(undefined);
+  const statusLabel = machineStatusLabels[machine.status];
 
   return (
     <Card
@@ -68,9 +116,9 @@ export function MachineCard({
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Monitor className="size-5" strokeWidth={1.7} />
           </span>
-          <Badge variant={available ? "available" : "secondary"}>
+          <Badge variant={rentalStatusTone(machine.status)}>
             <span className="size-1.5 rounded-full bg-current" />
-            {machineStatusLabels[machine.status]}
+            {statusLabel}
           </Badge>
         </div>
         <CardTitle>
@@ -108,17 +156,26 @@ export function MachineCard({
           <span className="ml-1 text-xs text-muted-foreground">/ ชั่วโมง</span>
         </p>
         <Button
-          className="w-full"
+          className={cn("w-full", busy && "border-status-busy/40 text-status-busy")}
           variant="outline"
           disabled={!available}
           onClick={(event) => onSelect(machine, event.currentTarget)}
           aria-label={
             available
               ? `เลือกเช่าเครื่อง ${displayName}`
-              : `${displayName} ${machineStatusLabels[machine.status]}`
+              : `${displayName} ${statusLabel}`
           }
         >
-          {available ? "เลือกเครื่องนี้" : machineStatusLabels[machine.status]}
+          {available ? (
+            "เลือกเครื่องนี้"
+          ) : busy && machine.leaseExpiresAtUtc ? (
+            <BusyCountdown
+              expiresAtUtc={machine.leaseExpiresAtUtc}
+              clockOffsetMs={clockOffsetMs}
+            />
+          ) : (
+            statusLabel
+          )}
           {available && <ArrowUpRight data-icon="inline-end" />}
         </Button>
       </CardFooter>

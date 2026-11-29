@@ -21,6 +21,17 @@ export function publicMachineImageUrl(value: unknown): string | null {
 }
 
 /**
+ * Held-lease expiry, exposed only for busy machines (the countdown needs it).
+ * Anything unparseable or from a non-busy machine is dropped.
+ */
+export function publicLeaseExpiry(machine: Machine): string | null {
+  if (machine.operationalState !== "busy") return null;
+  if (typeof machine.activeLeaseExpiresAtUtc !== "string") return null;
+  const parsed = Date.parse(machine.activeLeaseExpiresAtUtc);
+  return Number.isFinite(parsed) ? machine.activeLeaseExpiresAtUtc : null;
+}
+
+/**
  * Customer-facing machine list mapping. Only explicitly approved machines that
  * the Controller reports as rentable are exposed, and only display-safe fields
  * are returned. Hardware specs (CPU/GPU/RAM) are Agent-reported display data.
@@ -60,6 +71,7 @@ export function toPublicMachines(machines: Machine[]): RentalMachine[] {
       storage: "—",
       game: "",
       imageUrl: publicMachineImageUrl(m.imageUrl),
+      leaseExpiresAtUtc: publicLeaseExpiry(m),
     }));
 }
 

@@ -33,6 +33,8 @@ export type RentalMachine = {
   game: string;
   /** Admin-set display image URL (http/https only); square-cropped on render. */
   imageUrl?: string | null;
+  /** Held-lease expiry (ISO) when the machine is busy; drives the live countdown. */
+  leaseExpiresAtUtc?: string | null;
 };
 
 export const machineStatusLabels: Record<MachineStatus, string> = {
@@ -51,6 +53,56 @@ export const machineStatusLabels: Record<MachineStatus, string> = {
   onlineIdle: "ออนไลน์แต่ไม่ว่าง",
   maintenance: "ซ่อม",
 };
+
+/**
+ * Badge tone per rental status. Mirrors the shadcn `Badge` variants and the
+ * `--status-*` palette: green for rentable, amber for activity, red for
+ * maintenance, gray for unusable/unknown states.
+ */
+export type RentalStatusTone =
+  | "available"
+  | "busy"
+  | "maintenance"
+  | "secondary"
+  | "outline";
+
+export function rentalStatusTone(status: MachineStatus): RentalStatusTone {
+  switch (status) {
+    case "available":
+    case "ready":
+      return "available";
+    case "busy":
+    case "booting":
+    case "awaitingPower":
+    case "preparing":
+    case "clearing":
+    case "ending":
+      return "busy";
+    case "maintenance":
+      return "maintenance";
+    case "unreachable":
+    case "notReady":
+    case "unknown":
+    case "pending":
+      return "outline";
+    default:
+      return "secondary";
+  }
+}
+
+/**
+ * `1:02:03` above an hour, `02:03` below; never negative and floor-rounded so
+ * the ticker reaches `00:00` exactly when the lease expires.
+ */
+export function formatCountdown(remainingMs: number): string {
+  const total = Math.max(0, Math.floor(remainingMs / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
 
 export function filterMachines(
   machines: RentalMachine[],
