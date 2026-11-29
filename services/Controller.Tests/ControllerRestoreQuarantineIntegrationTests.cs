@@ -3,10 +3,10 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Security.Cryptography;
 using System.Reflection;
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Agents;
-using KamenRaider.Controller.Machines;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Agents;
+using KamanRaider.Controller.Machines;
 using Microsoft.Data.Sqlite;
 using Controller.Tests.Fixtures;
 
@@ -588,7 +588,7 @@ public sealed class ControllerRestoreQuarantineIntegrationTests
     {
         using var connection = Open(path);
         var assembly = typeof(ControllerDatabase).Assembly;
-        const string prefix = "KamenRaider.Controller.Data.Migrations.";
+        const string prefix = "KamanRaider.Controller.Data.Migrations.";
         foreach (var resourceName in assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".sql", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal))

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace KamenRaider.Controller.Security;
+namespace KamanRaider.Controller.Security;
 
 public sealed class VerifiedAgentRequest
 {

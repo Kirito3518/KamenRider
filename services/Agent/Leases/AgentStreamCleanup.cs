@@ -1,7 +1,7 @@
-using KamenRaider.Agent.Parsec;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Parsec;
+using KamanRaider.Agent.Sunshine;
 
-namespace KamenRaider.Agent.Leases;
+namespace KamanRaider.Agent.Leases;
 
 /// <summary>
 /// Lease-end/boot cleanup for the 0jay-style agent: clear Sunshine pairing (the only stream gate)

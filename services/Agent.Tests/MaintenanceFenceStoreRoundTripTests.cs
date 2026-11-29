@@ -1,6 +1,6 @@
 using System.Runtime.Versioning;
 using System.Security.Principal;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sunshine;
 using KamenRaider.AgentMaintenance;
 
 namespace Agent.Tests;

@@ -6,7 +6,7 @@
 Start-Service : Service 'KamenRaider Agent (KamenRaider Agent)' cannot be started ...
 ```
 
-> **อย่าเพิ่งรัน cleanup / อย่าลบ** `C:\ProgramData\KamenRaider` ก่อนเก็บผลตรวจ เพราะ log/หลักฐานอาจอยู่ที่นั่น
+> **อย่าเพิ่งรัน cleanup / อย่าลบ** `C:\ProgramData\KamanRaider` ก่อนเก็บผลตรวจ เพราะ log/หลักฐานอาจอยู่ที่นั่น
 
 ## วิธีรัน
 
@@ -27,13 +27,13 @@ sc.exe start "KamenRaider Agent"
 
 "=== System log (Service Control Manager) ==="
 Get-WinEvent -LogName System -MaxEvents 400 -ErrorAction SilentlyContinue |
-  Where-Object { $_.ProviderName -eq 'Service Control Manager' -and $_.Message -match 'KamenRaider|Sunshine' } |
+  Where-Object { $_.ProviderName -eq 'Service Control Manager' -and $_.Message -match 'KamanRaider|Sunshine' } |
   Select-Object -First 8 TimeCreated, Id, LevelDisplayName, Message |
   Format-List
 
 "=== Application log (Agent) ==="
 Get-WinEvent -LogName Application -MaxEvents 400 -ErrorAction SilentlyContinue |
-  Where-Object { $_.ProviderName -match 'Agent|KamenRaider' -or $_.Message -match 'KamenRaider' } |
+  Where-Object { $_.ProviderName -match 'Agent|KamanRaider' -or $_.Message -match 'KamenRaider' } |
   Select-Object -First 8 TimeCreated, ProviderName, Id, LevelDisplayName, Message |
   Format-List
 

@@ -1,5 +1,5 @@
-using KamenRaider.Agent.Identity;
-using KamenRaider.Controller.Security;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Controller.Security;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;

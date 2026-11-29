@@ -1,5 +1,5 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 namespace Controller.Tests;

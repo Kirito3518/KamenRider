@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 public record PairingScope(string RentalId, long Revision, string BootId, DateTimeOffset ExpiresAtUtc, long DeadlineUptimeMilliseconds = 0);
 
@@ -16,9 +16,9 @@ public interface ISunshinePairingApi
 
 public interface ISunshinePairingSession
 {
-    Task<KamenRaider.Contracts.PairingOffer?> CreateOfferAsync(CancellationToken ct);
+    Task<KamanRaider.Contracts.PairingOffer?> CreateOfferAsync(CancellationToken ct);
     Task<string[]> ListAsync(CancellationToken ct);
-    Task<KamenRaider.Contracts.CommandResult> ExecuteAsync(KamenRaider.Contracts.CommandEnvelope command, CancellationToken ct);
+    Task<KamanRaider.Contracts.CommandResult> ExecuteAsync(KamanRaider.Contracts.CommandEnvelope command, CancellationToken ct);
     Task<bool> ClearAsync(CancellationToken ct);
 }
 
@@ -40,7 +40,7 @@ public sealed class PairingSession(ISunshinePairingApi api, Func<bool> streamRea
         value.ExpiresAtUtc > time.GetUtcNow();
 
     private readonly SemaphoreSlim commandSerial = new(1, 1);
-    private readonly Dictionary<string, (PairingScope Scope, string Id, DateTimeOffset Until, KamenRaider.Contracts.CommandResult Result)> completed = [];
+    private readonly Dictionary<string, (PairingScope Scope, string Id, DateTimeOffset Until, KamanRaider.Contracts.CommandResult Result)> completed = [];
 
     private bool Ready(PairingScope current)
     {
@@ -54,12 +54,12 @@ public sealed class PairingSession(ISunshinePairingApi api, Func<bool> streamRea
         }
     }
 
-    public async Task<KamenRaider.Contracts.CommandResult> ExecuteAsync(KamenRaider.Contracts.CommandEnvelope command, CancellationToken ct)
+    public async Task<KamanRaider.Contracts.CommandResult> ExecuteAsync(KamanRaider.Contracts.CommandEnvelope command, CancellationToken ct)
     {
         await commandSerial.WaitAsync(ct);
         try
         {
-            var rejected = new KamenRaider.Contracts.CommandResult(command.CommandId, "failed", command.LeaseRevision, "PairingRejected");
+            var rejected = new KamanRaider.Contracts.CommandResult(command.CommandId, "failed", command.LeaseRevision, "PairingRejected");
             var current = scope();
             if (command.Type != "PairPin" || !Valid(current) || command.RentalId != current!.RentalId ||
                 command.LeaseRevision != current.Revision || command.BootId != current.BootId || command.ValidUntilUtc <= time.GetUtcNow())
@@ -91,7 +91,7 @@ public sealed class PairingSession(ISunshinePairingApi api, Func<bool> streamRea
                 success = false;
             }
             var result = success && command.ValidUntilUtc > time.GetUtcNow()
-                ? new KamenRaider.Contracts.CommandResult(command.CommandId, "applied", command.LeaseRevision)
+                ? new KamanRaider.Contracts.CommandResult(command.CommandId, "applied", command.LeaseRevision)
                 : rejected;
             completed[command.CommandId] = (current, id, command.ValidUntilUtc, result);
             return result;
@@ -102,7 +102,7 @@ public sealed class PairingSession(ISunshinePairingApi api, Func<bool> streamRea
         }
     }
 
-    public async Task<KamenRaider.Contracts.PairingOffer?> CreateOfferAsync(CancellationToken ct)
+    public async Task<KamanRaider.Contracts.PairingOffer?> CreateOfferAsync(CancellationToken ct)
     {
         await ListAsync(ct);
         await serial.WaitAsync(ct);

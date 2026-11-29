@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>Persistence for the fleet Sunshine credential revision this Agent has applied.</summary>
 public interface ISunshineCredentialRevisionStore

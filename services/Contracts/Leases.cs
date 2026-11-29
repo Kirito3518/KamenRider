@@ -1,4 +1,4 @@
-namespace KamenRaider.Contracts;
+namespace KamanRaider.Contracts;
 public record LeaseDto(string Id,string UserId,string MachineId,string State,long Revision,DateTimeOffset? StartsAtUtc,DateTimeOffset? ExpiresAtUtc,long? PendingRevision,DateTimeOffset? EndedAtUtc) {
     /// <summary>Set when the renter presses Power; null means the lease is waiting for that press.</summary>
     public DateTimeOffset? WakeRequestedAtUtc { get; init; }

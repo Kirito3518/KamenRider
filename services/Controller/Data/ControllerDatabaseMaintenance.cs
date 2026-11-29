@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using System.Globalization;
 using System.Collections.Concurrent;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 public sealed class ControllerDatabaseActivityLock(string databasePath, bool requireRestoreEpoch = false) : IHostedService, IDisposable
 {
@@ -537,8 +537,8 @@ public static class ControllerDatabaseMaintenance
         using var transaction = reference.BeginTransaction();
         var assembly = typeof(ControllerDatabase).Assembly;
         foreach (var resourceName in assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("KamenRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
-                && int.TryParse(name.AsSpan("KamenRaider.Controller.Data.Migrations.".Length, 3), out var migrationVersion)
+            .Where(name => name.StartsWith("KamanRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
+                && int.TryParse(name.AsSpan("KamanRaider.Controller.Data.Migrations.".Length, 3), out var migrationVersion)
                 && migrationVersion <= schemaVersion)
             .Order(StringComparer.Ordinal))
         {
@@ -596,8 +596,8 @@ public static class ControllerDatabaseMaintenance
         using var transaction = reference.BeginTransaction();
         var assembly = typeof(ControllerDatabase).Assembly;
         foreach (var resourceName in assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("KamenRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
-                && int.TryParse(name.AsSpan("KamenRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 16)
+            .Where(name => name.StartsWith("KamanRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
+                && int.TryParse(name.AsSpan("KamanRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 16)
             .Order(StringComparer.Ordinal))
         {
             using var resource = assembly.GetManifestResourceStream(resourceName)!;
@@ -630,8 +630,8 @@ public static class ControllerDatabaseMaintenance
         using var transaction = reference.BeginTransaction();
         var assembly = typeof(ControllerDatabase).Assembly;
         foreach (var resourceName in assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("KamenRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
-                && int.TryParse(name.AsSpan("KamenRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 18)
+            .Where(name => name.StartsWith("KamanRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
+                && int.TryParse(name.AsSpan("KamanRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 18)
             .Order(StringComparer.Ordinal))
         {
             using var resource = assembly.GetManifestResourceStream(resourceName)!;
@@ -667,8 +667,8 @@ public static class ControllerDatabaseMaintenance
         using var transaction = reference.BeginTransaction();
         var assembly = typeof(ControllerDatabase).Assembly;
         foreach (var resourceName in assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("KamenRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
-                && int.TryParse(name.AsSpan("KamenRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 15)
+            .Where(name => name.StartsWith("KamanRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
+                && int.TryParse(name.AsSpan("KamanRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 15)
             .Order(StringComparer.Ordinal))
         {
             using var resource = assembly.GetManifestResourceStream(resourceName)!;
@@ -701,8 +701,8 @@ public static class ControllerDatabaseMaintenance
         using var transaction = reference.BeginTransaction();
         var assembly = typeof(ControllerDatabase).Assembly;
         foreach (var resourceName in assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("KamenRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
-                && int.TryParse(name.AsSpan("KamenRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 20)
+            .Where(name => name.StartsWith("KamanRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
+                && int.TryParse(name.AsSpan("KamanRaider.Controller.Data.Migrations.".Length, 3), out var version) && version <= 20)
             .Order(StringComparer.Ordinal))
         {
             using var resource = assembly.GetManifestResourceStream(resourceName)
@@ -1320,7 +1320,7 @@ public static class ControllerDatabaseMaintenance
         var checkpoints = new List<IReadOnlyDictionary<string, SchemaObject>>();
         if (version == 0) checkpoints.Add(ReadSchemaObjects(canonical, transaction: null));
         var assembly = typeof(ControllerDatabase).Assembly;
-        var prefix = "KamenRaider.Controller.Data.Migrations.";
+        var prefix = "KamanRaider.Controller.Data.Migrations.";
         var lastMigrationNumber = version switch { 0 or 2 => 2, 3 => 3, 4 => 9, _ => checked((int)version) };
         foreach (var resourceName in assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".sql", StringComparison.Ordinal))

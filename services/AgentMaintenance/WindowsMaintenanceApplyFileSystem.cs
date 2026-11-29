@@ -4,7 +4,7 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.RegularExpressions;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 using Microsoft.Win32.SafeHandles;
 
 namespace KamenRaider.AgentMaintenance;

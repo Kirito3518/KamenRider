@@ -4,8 +4,8 @@ using System.Security.Principal;
 using System.Reflection;
 using System.Runtime.Versioning;
 using Microsoft.Data.Sqlite;
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
 
 namespace Controller.Tests;
 
@@ -1317,7 +1317,7 @@ public class DatabaseMaintenanceTests
             try
             {
                 Console.SetError(error);
-                handled = KamenRaider.Controller.ControllerMaintenanceCommand.TryRun(["--restore-database", backupPath, destinationPath, "--controller-stopped"], out exitCode);
+                handled = KamanRaider.Controller.ControllerMaintenanceCommand.TryRun(["--restore-database", backupPath, destinationPath, "--controller-stopped"], out exitCode);
             }
             finally { Console.SetError(originalError); }
 
@@ -1613,7 +1613,7 @@ public class DatabaseMaintenanceTests
         using var transaction = connection.BeginTransaction();
         foreach (var migration in new[] { "001-machines.sql", "002-leases-commands.sql" })
         {
-            using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{migration}")!;
+            using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{migration}")!;
             using var reader = new StreamReader(resource);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
@@ -1636,8 +1636,8 @@ public class DatabaseMaintenanceTests
         using var transaction = connection.BeginTransaction();
         var assembly = typeof(ControllerDatabase).Assembly;
         foreach (var name in assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("KamenRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
-                && int.TryParse(name.AsSpan("KamenRaider.Controller.Data.Migrations.".Length, 3), out var number) && number <= version)
+            .Where(name => name.StartsWith("KamanRaider.Controller.Data.Migrations.", StringComparison.Ordinal)
+                && int.TryParse(name.AsSpan("KamanRaider.Controller.Data.Migrations.".Length, 3), out var number) && number <= version)
             .Order(StringComparer.Ordinal))
         {
             using var resource = assembly.GetManifestResourceStream(name)!;

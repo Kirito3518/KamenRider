@@ -1,9 +1,9 @@
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Startup;
+namespace KamanRaider.Agent.Startup;
 
 public enum Readiness { NotReady, Ready, Fault }
 public enum BootEvidenceStatus { Passed, Blocked, Unavailable, Unknown }

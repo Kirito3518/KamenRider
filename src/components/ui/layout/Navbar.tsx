@@ -43,11 +43,11 @@ function Brand() {
     <Link
       href="/"
       className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-bold tracking-[-0.035em] sm:text-[17px]"
-      aria-label="KamenRaiderPlay หน้าแรก"
+      aria-label="KamanRaiderPlay หน้าแรก"
     >
       <Monitor className="size-5 shrink-0 text-primary" />
       <span>
-        KamenRaider<span className="text-primary">Play</span>
+        KamanRaider<span className="text-primary">Play</span>
       </span>
     </Link>
   );

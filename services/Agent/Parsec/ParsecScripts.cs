@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Builds the desktop scripts from the embedded templates.

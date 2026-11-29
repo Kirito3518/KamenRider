@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Power;
+namespace KamanRaider.Agent.Power;
 
 public sealed class BoundedShutdown(IShutdown inner, TimeSpan timeout) : IShutdown
 {

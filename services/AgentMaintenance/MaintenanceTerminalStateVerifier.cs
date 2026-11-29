@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 
 namespace KamenRaider.AgentMaintenance;
 

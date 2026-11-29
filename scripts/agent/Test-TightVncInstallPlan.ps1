@@ -9,7 +9,7 @@ try {
     if (-not $nativeType) {
         Add-Type -TypeDefinition @'
 using System;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
     public static class WindowsInstallerNative {
         public static int InstallProductCallCount;
         public static int ConfigureProductCallCount;
@@ -201,7 +201,7 @@ namespace KamenRaider.Install {
     }
 
     if ((Get-TightVncInstallDecision -InstalledVersions @() -ManagedInstall $false) -ne 'Install') { throw 'Missing TightVNC must select a clean install.' }
-    if ((Get-TightVncInstallDecision -InstalledVersions @('2.8.90') -ManagedInstall $true) -ne 'RepairFirewall') { throw 'A KamenRaider-managed 2.8.90 installation must preserve its credential and repair firewall scope.' }
+    if ((Get-TightVncInstallDecision -InstalledVersions @('2.8.90') -ManagedInstall $true) -ne 'RepairFirewall') { throw 'A kamenraider-managed 2.8.90 installation must preserve its credential and repair firewall scope.' }
     foreach ($case in @(
         @{ Versions = @('2.8.90'); Managed = $false },
         @{ Versions = @('2.8.89'); Managed = $true },

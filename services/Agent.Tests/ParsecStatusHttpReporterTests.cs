@@ -2,10 +2,10 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Agent.Parsec;
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Security;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Agent.Parsec;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Security;
 
 namespace Agent.Tests;
 

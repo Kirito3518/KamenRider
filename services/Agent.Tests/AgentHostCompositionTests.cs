@@ -1,12 +1,12 @@
 using System.Runtime.Versioning;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Parsec;
-using KamenRaider.Agent.Preparation;
-using KamenRaider.Agent.Startup;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Agent.Sync;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Parsec;
+using KamanRaider.Agent.Preparation;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sync;
+using KamanRaider.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,7 +25,7 @@ public class AgentHostCompositionTests
     {
         if (!OperatingSystem.IsWindows()) return;
         using var directory = new TempDataDirectory("agent-composition");
-        using var host = KamenRaider.Agent.AgentHost.Build([], builder => ConfigureTestAgentOptions(builder, directory.Path));
+        using var host = KamanRaider.Agent.AgentHost.Build([], builder => ConfigureTestAgentOptions(builder, directory.Path));
 
         var hostedServices = host.Services.GetServices<IHostedService>().ToList();
 
@@ -51,7 +51,7 @@ public class AgentHostCompositionTests
 
         Assert.Single(hostedServices.OfType<SyncWorker>());
         Assert.Single(hostedServices.OfType<LeaseEnforcementWorker>());
-        Assert.Single(hostedServices.OfType<KamenRaider.Agent.Enrollment.EnrollmentWorker>());
+        Assert.Single(hostedServices.OfType<KamanRaider.Agent.Enrollment.EnrollmentWorker>());
         Assert.Single(hostedServices.OfType<SunshineCredentialWorker>());
         Assert.DoesNotContain(hostedServices, service => service.GetType().Name.Contains("StreamGuard", StringComparison.Ordinal));
 
@@ -63,7 +63,7 @@ public class AgentHostCompositionTests
     public void AgentHostHonorsExplicitBootProviderRegistrations()
     {
         using var directory = new TempDataDirectory("agent-boot-providers");
-        using var host = KamenRaider.Agent.AgentHost.Build([], builder =>
+        using var host = KamanRaider.Agent.AgentHost.Build([], builder =>
         {
             ConfigureTestAgentOptions(builder, directory.Path);
             builder.Services.AddSingleton<IBootEnvironment, TestBootEnvironment>();
@@ -80,7 +80,7 @@ public class AgentHostCompositionTests
     {
         if (!OperatingSystem.IsWindows()) return;
         using var directory = new TempDataDirectory("agent-sunshine-credentials");
-        using var host = KamenRaider.Agent.AgentHost.Build([], builder => ConfigureTestAgentOptions(builder, directory.Path));
+        using var host = KamanRaider.Agent.AgentHost.Build([], builder => ConfigureTestAgentOptions(builder, directory.Path));
 
         Assert.IsType<SunshineService>(host.Services.GetRequiredService<ISunshinePairingSession>());
         Assert.Null(host.Services.GetService<PairingSession>());
@@ -94,7 +94,7 @@ public class AgentHostCompositionTests
         if (!OperatingSystem.IsWindows()) return;
         using var directory = new TempDataDirectory("agent-preparation");
         var maintenanceFence = new TestMaintenanceFence();
-        using var host = KamenRaider.Agent.AgentHost.Build([], builder =>
+        using var host = KamanRaider.Agent.AgentHost.Build([], builder =>
         {
             ConfigureTestAgentOptions(builder, directory.Path);
             builder.Services.AddSingleton<IMaintenanceFenceReader>(maintenanceFence);

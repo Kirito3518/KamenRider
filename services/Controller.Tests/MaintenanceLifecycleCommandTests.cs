@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using KamenRaider.AgentMaintenance;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
 namespace Controller.Tests;
 
@@ -135,7 +135,7 @@ public sealed class MaintenanceLifecycleCommandTests
         public bool Reject;
 
         public Task VerifyAsync(MaintenanceOperationBinding binding, MaintenanceJournalOperation operation,
-            MaintenanceTerminalOutcome expectedOutcome, KamenRaider.AgentPackage.PackageInventory? expectedTarget,
+            MaintenanceTerminalOutcome expectedOutcome, KamanRaider.AgentPackage.PackageInventory? expectedTarget,
             Action verifyHeld, CancellationToken cancellationToken)
         {
             Calls++;

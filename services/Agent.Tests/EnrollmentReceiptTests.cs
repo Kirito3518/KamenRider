@@ -1,5 +1,5 @@
-using KamenRaider.Agent.Enrollment;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Enrollment;
+using KamanRaider.Contracts;
 namespace Agent.Tests;
 public class EnrollmentReceiptTests {
  [Fact] public async Task ReceiptIsWrittenOnlyForAnAcknowledgedMachine() {

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Machines;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Machines;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -321,7 +321,7 @@ public sealed class SunshineMaintenanceTests
         foreach (var name in MigrationsThroughVersionTwentyFive)
         {
             using var resource = typeof(ControllerDatabase).Assembly
-                .GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                .GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
             using var reader = new StreamReader(resource);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;

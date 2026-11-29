@@ -1,4 +1,4 @@
-namespace KamenRaider.Contracts;
+namespace KamanRaider.Contracts;
 
 /// <summary>
 /// Wire contracts for the renter-supplied Parsec account login. The browser encrypts the

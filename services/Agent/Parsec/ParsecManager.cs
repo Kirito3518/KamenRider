@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Extensions.Logging;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>The immediate answer to a <c>parsec_connect</c> command.</summary>
 /// <remarks>

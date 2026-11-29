@@ -1,14 +1,14 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Hardware;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Preparation;
-using KamenRaider.Agent.Startup;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Agent.Sync;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Hardware;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Preparation;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sync;
 
-namespace KamenRaider.Agent;
+namespace KamanRaider.Agent;
 public sealed class AgentOptions
 {
     public string ControllerUrl { get; set; } = "";
@@ -29,76 +29,76 @@ public static class AgentHost
         builder.Services.AddWindowsService(options => options.ServiceName = "KamenRaider Agent");
         builder.Services.AddOptions<AgentOptions>().Bind(builder.Configuration)
             .Validate(o => o.IsValid(), "HTTPS ControllerUrl, absolute DataDirectory, valid MoonlightPort/SunshinePort and NetworkAdapterId are required.").ValidateOnStart();
-        builder.Services.AddHostedService<KamenRaider.Agent.Enrollment.EnrollmentWorker>();
+        builder.Services.AddHostedService<KamanRaider.Agent.Enrollment.EnrollmentWorker>();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Hardware.IHardwareSource, KamenRaider.Agent.Hardware.WindowsHostHardwareSource>();
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Hardware.HostHardwareCollector>();
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Sunshine.SunshineCredentialSyncSignal>();
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Hardware.IHardwareSource, KamanRaider.Agent.Hardware.WindowsHostHardwareSource>();
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Hardware.HostHardwareCollector>();
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Sunshine.SunshineCredentialSyncSignal>();
         builder.Services.TryAddSingleton(sp =>
         {
             if (!OperatingSystem.IsWindows())
                 throw new PlatformNotSupportedException("Sunshine credential storage requires Windows ACLs.");
-            return new KamenRaider.Agent.Sunshine.SunshineAppliedCredentialStore(
+            return new KamanRaider.Agent.Sunshine.SunshineAppliedCredentialStore(
                 sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.DataDirectory,
-                KamenRaider.Agent.Sunshine.WindowsSunshineCredentialStore.ResolveAgentServiceSid());
+                KamanRaider.Agent.Sunshine.WindowsSunshineCredentialStore.ResolveAgentServiceSid());
         });
-        builder.Services.TryAddSingleton(typeof(KamenRaider.Agent.Sunshine.WindowsSunshineCredentialStore), sp =>
+        builder.Services.TryAddSingleton(typeof(KamanRaider.Agent.Sunshine.WindowsSunshineCredentialStore), sp =>
         {
             if (!OperatingSystem.IsWindows())
                 throw new PlatformNotSupportedException("Sunshine credential storage requires Windows ACLs.");
-            return new KamenRaider.Agent.Sunshine.WindowsSunshineCredentialStore(
+            return new KamanRaider.Agent.Sunshine.WindowsSunshineCredentialStore(
                 sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.DataDirectory,
-                KamenRaider.Agent.Sunshine.WindowsSunshineCredentialStore.ResolveAgentServiceSid(),
-                new KamenRaider.Agent.Sunshine.WindowsDpapiMachineSecretProtector());
+                KamanRaider.Agent.Sunshine.WindowsSunshineCredentialStore.ResolveAgentServiceSid(),
+                new KamanRaider.Agent.Sunshine.WindowsDpapiMachineSecretProtector());
         });
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Sunshine.IMaintenanceFenceReader, KamenRaider.Agent.Sunshine.WindowsMaintenanceFenceReader>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Leases.IBootClock, KamenRaider.Agent.Leases.WindowsBootClock>();
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Sunshine.IMaintenanceFenceReader, KamanRaider.Agent.Sunshine.WindowsMaintenanceFenceReader>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Leases.IBootClock, KamanRaider.Agent.Leases.WindowsBootClock>();
 
         // 0jay-style Sunshine control: local REST only. Liveness of the two Sunshine endpoints
         // decides readiness; pairing/unpairing is the only stream gate.
-        builder.Services.AddSingleton<KamenRaider.Agent.Sunshine.ISunshineLivenessProbe, KamenRaider.Agent.Sunshine.SunshineLivenessProbe>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Sunshine.SunshineLivenessMonitor>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Sunshine.ISunshineLiveness>(sp =>
-            sp.GetRequiredService<KamenRaider.Agent.Sunshine.SunshineLivenessMonitor>());
-        builder.Services.AddHostedService(sp => sp.GetRequiredService<KamenRaider.Agent.Sunshine.SunshineLivenessMonitor>());
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshineLivenessProbe, KamanRaider.Agent.Sunshine.SunshineLivenessProbe>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.SunshineLivenessMonitor>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshineLiveness>(sp =>
+            sp.GetRequiredService<KamanRaider.Agent.Sunshine.SunshineLivenessMonitor>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<KamanRaider.Agent.Sunshine.SunshineLivenessMonitor>());
 
         // Parsec renter-account integration: boot key + parsecd capability, desktop UI automation,
         // signed status reporting, and one-attempt-at-a-time manager.
-        builder.Services.AddSingleton<KamenRaider.Agent.Parsec.ParsecCapabilityProvider>();
-        builder.Services.AddHostedService(sp => sp.GetRequiredService<KamenRaider.Agent.Parsec.ParsecCapabilityProvider>());
-        builder.Services.AddSingleton<KamenRaider.Agent.Parsec.IParsecDesktopAutomation, KamenRaider.Agent.Parsec.ParsecInteractiveRunner>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Identity.IAgentRequestSigner>(sp =>
-            KamenRaider.Agent.Identity.DeviceIdentity.LoadOrCreate(
+        builder.Services.AddSingleton<KamanRaider.Agent.Parsec.ParsecCapabilityProvider>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<KamanRaider.Agent.Parsec.ParsecCapabilityProvider>());
+        builder.Services.AddSingleton<KamanRaider.Agent.Parsec.IParsecDesktopAutomation, KamanRaider.Agent.Parsec.ParsecInteractiveRunner>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Identity.IAgentRequestSigner>(sp =>
+            KamanRaider.Agent.Identity.DeviceIdentity.LoadOrCreate(
                 sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.DataDirectory));
-        builder.Services.AddSingleton<KamenRaider.Agent.Parsec.IParsecStatusReporter>(sp =>
+        builder.Services.AddSingleton<KamanRaider.Agent.Parsec.IParsecStatusReporter>(sp =>
         {
             var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value;
-            return new KamenRaider.Agent.Parsec.ParsecStatusHttpReporter(
+            return new KamanRaider.Agent.Parsec.ParsecStatusHttpReporter(
                 new HttpClient { Timeout = TimeSpan.FromSeconds(10) },
                 new Uri(options.ControllerUrl),
-                sp.GetRequiredService<KamenRaider.Agent.Identity.IAgentRequestSigner>(),
+                sp.GetRequiredService<KamanRaider.Agent.Identity.IAgentRequestSigner>(),
                 sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<ILogger<KamenRaider.Agent.Parsec.ParsecStatusHttpReporter>>());
+                sp.GetRequiredService<ILogger<KamanRaider.Agent.Parsec.ParsecStatusHttpReporter>>());
         });
         builder.Services.AddSingleton(sp =>
         {
-            var capability = sp.GetRequiredService<KamenRaider.Agent.Parsec.ParsecCapabilityProvider>();
-            return new KamenRaider.Agent.Parsec.ParsecManager(
+            var capability = sp.GetRequiredService<KamanRaider.Agent.Parsec.ParsecCapabilityProvider>();
+            return new KamanRaider.Agent.Parsec.ParsecManager(
                 capability,
-                sp.GetRequiredService<KamenRaider.Agent.Parsec.IParsecStatusReporter>(),
-                sp.GetRequiredService<KamenRaider.Agent.Parsec.IParsecDesktopAutomation>(),
-                sp.GetRequiredService<ILogger<KamenRaider.Agent.Parsec.ParsecManager>>(),
+                sp.GetRequiredService<KamanRaider.Agent.Parsec.IParsecStatusReporter>(),
+                sp.GetRequiredService<KamanRaider.Agent.Parsec.IParsecDesktopAutomation>(),
+                sp.GetRequiredService<ILogger<KamanRaider.Agent.Parsec.ParsecManager>>(),
                 sp.GetRequiredService<TimeProvider>(),
                 () => capability.ExecutablePath);
         });
         builder.Services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value;
-            var configuration = sp.GetRequiredService<KamenRaider.Agent.Configuration.AppliedConfiguration>();
-            var appliedCredentialStore = sp.GetRequiredService<KamenRaider.Agent.Sunshine.SunshineAppliedCredentialStore>();
-            var credentialStore = sp.GetRequiredService<KamenRaider.Agent.Sunshine.WindowsSunshineCredentialStore>();
-            var liveness = sp.GetRequiredService<KamenRaider.Agent.Sunshine.ISunshineLiveness>();
-            return new KamenRaider.Agent.Sunshine.SunshineService(
+            var configuration = sp.GetRequiredService<KamanRaider.Agent.Configuration.AppliedConfiguration>();
+            var appliedCredentialStore = sp.GetRequiredService<KamanRaider.Agent.Sunshine.SunshineAppliedCredentialStore>();
+            var credentialStore = sp.GetRequiredService<KamanRaider.Agent.Sunshine.WindowsSunshineCredentialStore>();
+            var liveness = sp.GetRequiredService<KamanRaider.Agent.Sunshine.ISunshineLiveness>();
+            return new KamanRaider.Agent.Sunshine.SunshineService(
                 () => configuration.Current,
                 () =>
                 {
@@ -107,50 +107,50 @@ public static class AgentHost
                 },
                 () => credentialStore.Load(),
                 () => liveness.Current.Ready,
-                () => sp.GetRequiredService<KamenRaider.Agent.Leases.LeaseEnforcer>().CurrentPairingScope,
+                () => sp.GetRequiredService<KamanRaider.Agent.Leases.LeaseEnforcer>().CurrentPairingScope,
                 liveness,
                 Microsoft.Extensions.Options.Options.Create(options),
                 sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<ILogger<KamenRaider.Agent.Sunshine.SunshineService>>());
+                sp.GetRequiredService<ILogger<KamanRaider.Agent.Sunshine.SunshineService>>());
         });
-        builder.Services.AddSingleton<KamenRaider.Agent.Sunshine.ISunshinePairingSession>(sp =>
-            sp.GetRequiredService<KamenRaider.Agent.Sunshine.SunshineService>());
-        builder.Services.AddSingleton<KamenRaider.Agent.Sunshine.IStreamCleanup>(sp =>
-            new KamenRaider.Agent.Leases.AgentStreamCleanup(
-                sp.GetRequiredService<KamenRaider.Agent.Sunshine.ISunshinePairingSession>(),
-                sp.GetRequiredService<KamenRaider.Agent.Parsec.ParsecManager>(),
-                sp.GetRequiredService<ILogger<KamenRaider.Agent.Leases.AgentStreamCleanup>>()));
-        builder.Services.AddSingleton<KamenRaider.Agent.Sunshine.ISunshineAdmin>(sp =>
-            sp.GetRequiredService<KamenRaider.Agent.Sunshine.SunshineService>());
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshinePairingSession>(sp =>
+            sp.GetRequiredService<KamanRaider.Agent.Sunshine.SunshineService>());
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.IStreamCleanup>(sp =>
+            new KamanRaider.Agent.Leases.AgentStreamCleanup(
+                sp.GetRequiredService<KamanRaider.Agent.Sunshine.ISunshinePairingSession>(),
+                sp.GetRequiredService<KamanRaider.Agent.Parsec.ParsecManager>(),
+                sp.GetRequiredService<ILogger<KamanRaider.Agent.Leases.AgentStreamCleanup>>()));
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshineAdmin>(sp =>
+            sp.GetRequiredService<KamanRaider.Agent.Sunshine.SunshineService>());
 
-        // TEST ONLY: KAMENRAIDER_AGENT_LAB_READY=1 lets a lab machine report ready without the
+        // TEST ONLY: kamenraider_agent_lab_ready=1 lets a lab machine report ready without the
         // hardware-qualified boot/restoration/desktop evidence providers. It must never be
         // set on a machine that is actually rented out. Sunshine liveness is still required.
-        if (string.Equals(Environment.GetEnvironmentVariable("KAMENRAIDER_AGENT_LAB_READY"), "1", StringComparison.Ordinal))
+        if (string.Equals(Environment.GetEnvironmentVariable("kamenraider_agent_lab_ready"), "1", StringComparison.Ordinal))
         {
-            builder.Services.TryAddSingleton<KamenRaider.Agent.Startup.IBootEnvironment, KamenRaider.Agent.Startup.LabBootEnvironment>();
-            builder.Services.TryAddSingleton<KamenRaider.Agent.Startup.IBootBaselineEvidence, KamenRaider.Agent.Startup.LabBootBaselineEvidence>();
+            builder.Services.TryAddSingleton<KamanRaider.Agent.Startup.IBootEnvironment, KamanRaider.Agent.Startup.LabBootEnvironment>();
+            builder.Services.TryAddSingleton<KamanRaider.Agent.Startup.IBootBaselineEvidence, KamanRaider.Agent.Startup.LabBootBaselineEvidence>();
         }
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Startup.IBootEnvironment>(sp =>
-            new KamenRaider.Agent.Startup.AgentBootEnvironment(
-                () => sp.GetRequiredService<KamenRaider.Agent.Sunshine.ISunshinePairingSession>(),
-                () => sp.GetService<KamenRaider.Agent.Parsec.ParsecManager>(),
-                sp.GetService<ILogger<KamenRaider.Agent.Startup.AgentBootEnvironment>>()));
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Startup.IBootBaselineEvidence, KamenRaider.Agent.Startup.UnvalidatedBootBaselineEvidence>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Power.WindowsShutdown>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Power.IShutdown>(sp => new KamenRaider.Agent.Power.BoundedShutdown(sp.GetRequiredService<KamenRaider.Agent.Power.WindowsShutdown>(), TimeSpan.FromSeconds(15)));
-        builder.Services.AddSingleton(sp => new KamenRaider.Agent.Configuration.AppliedConfiguration(
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Startup.IBootEnvironment>(sp =>
+            new KamanRaider.Agent.Startup.AgentBootEnvironment(
+                () => sp.GetRequiredService<KamanRaider.Agent.Sunshine.ISunshinePairingSession>(),
+                () => sp.GetService<KamanRaider.Agent.Parsec.ParsecManager>(),
+                sp.GetService<ILogger<KamanRaider.Agent.Startup.AgentBootEnvironment>>()));
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Startup.IBootBaselineEvidence, KamanRaider.Agent.Startup.UnvalidatedBootBaselineEvidence>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Power.WindowsShutdown>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Power.IShutdown>(sp => new KamanRaider.Agent.Power.BoundedShutdown(sp.GetRequiredService<KamanRaider.Agent.Power.WindowsShutdown>(), TimeSpan.FromSeconds(15)));
+        builder.Services.AddSingleton(sp => new KamanRaider.Agent.Configuration.AppliedConfiguration(
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.DataDirectory));
-        builder.Services.AddSingleton(sp => new KamenRaider.Agent.Leases.LeaseStore(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.DataDirectory));
-        builder.Services.AddSingleton<KamenRaider.Agent.Leases.LeaseEnforcer>();
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Preparation.IMachinePreparation, KamenRaider.Agent.Preparation.LeaseMachinePreparation>();
-        builder.Services.TryAddSingleton<KamenRaider.Agent.Startup.IReconciledLeaseImporter, KamenRaider.Agent.Startup.LeaseEnforcerReconciledLeaseImporter>();
-        builder.Services.AddSingleton<KamenRaider.Agent.Sync.LeaseCommandDispatcher>();
-        builder.Services.AddHostedService<KamenRaider.Agent.Leases.LeaseEnforcementWorker>();
-        builder.Services.AddHostedService<KamenRaider.Agent.Sync.SyncWorker>();
+        builder.Services.AddSingleton(sp => new KamanRaider.Agent.Leases.LeaseStore(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.DataDirectory));
+        builder.Services.AddSingleton<KamanRaider.Agent.Leases.LeaseEnforcer>();
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Preparation.IMachinePreparation, KamanRaider.Agent.Preparation.LeaseMachinePreparation>();
+        builder.Services.TryAddSingleton<KamanRaider.Agent.Startup.IReconciledLeaseImporter, KamanRaider.Agent.Startup.LeaseEnforcerReconciledLeaseImporter>();
+        builder.Services.AddSingleton<KamanRaider.Agent.Sync.LeaseCommandDispatcher>();
+        builder.Services.AddHostedService<KamanRaider.Agent.Leases.LeaseEnforcementWorker>();
+        builder.Services.AddHostedService<KamanRaider.Agent.Sync.SyncWorker>();
         // Applies the fleet-wide Sunshine management credential delivered over signed HTTPS.
         // This is Agent-only: it never runs Sunshine.exe --creds or edits Sunshine's own configuration.
-        builder.Services.AddHostedService<KamenRaider.Agent.Sunshine.SunshineCredentialWorker>();
+        builder.Services.AddHostedService<KamanRaider.Agent.Sunshine.SunshineCredentialWorker>();
         return builder.Build();
     }
 }
@@ -160,7 +160,7 @@ public class Program
     public static int Main(string[] args)
     {
         if (args.Length > 0 && string.Equals(args[0], "--provision-sunshine-credentials", StringComparison.OrdinalIgnoreCase))
-            return KamenRaider.Agent.Sunshine.SunshineCredentialProvisionCommand.Run(args);
+            return KamanRaider.Agent.Sunshine.SunshineCredentialProvisionCommand.Run(args);
 
         AgentHost.Build(args).Run();
         return 0;

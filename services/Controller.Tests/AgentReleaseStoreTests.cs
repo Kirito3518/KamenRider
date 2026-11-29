@@ -1,7 +1,7 @@
-using KamenRaider.Controller.Agents;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Machines;
-using KamenRaider.AgentPackage;
+using KamanRaider.Controller.Agents;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Machines;
+using KamanRaider.AgentPackage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -242,7 +242,7 @@ public sealed class AgentReleaseStoreTests
         using var fixture = new ReleaseFixture();
         await using var host = await fixture.StartHost();
         const string releaseVersion = "2.3.4";
-        var agentAssembly = typeof(KamenRaider.Agent.AgentOptions).Assembly;
+        var agentAssembly = typeof(KamanRaider.Agent.AgentOptions).Assembly;
         var embeddedVersion = agentAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
         Assert.NotEqual(releaseVersion, embeddedVersion);
         Assert.Equal(releaseVersion, typeof(AgentMetadataFixture).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion);

@@ -1,6 +1,6 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 public sealed record SyncDecision(int StatusCode, SyncResponse? Response = null, string? Challenge = null)
 {

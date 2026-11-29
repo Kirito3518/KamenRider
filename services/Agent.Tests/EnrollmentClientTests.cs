@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Agent.Enrollment;
-using KamenRaider.Controller.Security;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Agent.Enrollment;
+using KamanRaider.Controller.Security;
 namespace Agent.Tests;
 public class EnrollmentClientTests
 {

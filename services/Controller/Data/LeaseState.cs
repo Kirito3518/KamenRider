@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 public sealed partial class ControllerDatabase {
     // The trailing correlated subquery surfaces the create idempotency key (the web rental payment
     // id) without a schema migration; it stays null for leases created before the key was recorded.

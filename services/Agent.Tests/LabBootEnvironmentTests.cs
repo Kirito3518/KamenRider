@@ -1,6 +1,6 @@
-using KamenRaider.Agent.Startup;
+using KamanRaider.Agent.Startup;
 
-namespace KamenRaider.Agent.Tests;
+namespace KamanRaider.Agent.Tests;
 
 public sealed class LabBootEnvironmentTests
 {

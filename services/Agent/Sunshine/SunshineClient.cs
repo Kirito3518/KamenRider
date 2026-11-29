@@ -4,9 +4,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 // Adapter for the installed Foundation Sunshine contract. The returned ID is an
 // application pairing slot; this fork does not expose a pending-client ID.

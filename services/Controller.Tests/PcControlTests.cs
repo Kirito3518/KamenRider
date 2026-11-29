@@ -1,5 +1,5 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Machines;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Machines;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;

@@ -1,5 +1,5 @@
-using KamenRaider.Contracts;
-namespace KamenRaider.Controller.Leases;
+using KamanRaider.Contracts;
+namespace KamanRaider.Controller.Leases;
 public static class LeaseEndpoints {
     // These assertions are accepted only behind the loopback/service-credential middleware.
     // The Next server must construct them from its verified session, never forward browser headers.
@@ -14,10 +14,10 @@ public static class LeaseEndpoints {
             if(!IsAdmin(context)&&lease.UserId!=actor) return Results.StatusCode(403);
             return Results.Ok(lease);
         });
-        app.MapGet("/internal/leases/{id}/connection",async(string id,HttpContext context,LeaseService leases,KamenRaider.Controller.Data.ControllerDatabase db,IServiceProvider services,CancellationToken ct)=>{
+        app.MapGet("/internal/leases/{id}/connection",async(string id,HttpContext context,LeaseService leases,KamanRaider.Controller.Data.ControllerDatabase db,IServiceProvider services,CancellationToken ct)=>{
             var lease=await leases.GetLeaseAsync(id,ct);if(lease is null)return Results.NotFound();
             if(string.IsNullOrWhiteSpace(Actor(context))||lease.UserId!=Actor(context))return Results.StatusCode(403);
-            var ip=services.GetService<KamenRaider.Controller.Network.PublicIpJob>();
+            var ip=services.GetService<KamanRaider.Controller.Network.PublicIpJob>();
             var machine=db.List().Single(x=>x.MachineId==lease.MachineId);
             var address=lease.State=="active"&&ip?.Address is string publicIp?$"{publicIp}:{machine.MoonlightPort}":null;
             return Results.Ok(new {address,stale=ip?.Stale??true});

@@ -6,9 +6,9 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
-using KamenRaider.Controller.Data;
+using KamanRaider.Controller.Data;
 
-namespace KamenRaider.Controller.Tests;
+namespace KamanRaider.Controller.Tests;
 
 [SupportedOSPlatform("windows")]
 public sealed class AgentRestoreQuarantineTests
@@ -274,7 +274,7 @@ public sealed class AgentRestoreQuarantineTests
 
     private static object InvokeEpochMethodRaw(string methodName, string databasePath)
     {
-        var epochType = typeof(ControllerDatabaseActivityLock).Assembly.GetType("KamenRaider.Controller.Data.ControllerRestoreEpoch");
+        var epochType = typeof(ControllerDatabaseActivityLock).Assembly.GetType("KamanRaider.Controller.Data.ControllerRestoreEpoch");
         Assert.NotNull(epochType);
         MethodInfo? method;
         object?[] arguments;

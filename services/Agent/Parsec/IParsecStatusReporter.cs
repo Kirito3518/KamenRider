@@ -1,6 +1,6 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Delivers one Parsec attempt status to the Controller.

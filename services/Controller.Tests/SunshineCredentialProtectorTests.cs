@@ -1,5 +1,5 @@
-using KamenRaider.Controller;
-using KamenRaider.Controller.Security;
+using KamanRaider.Controller;
+using KamanRaider.Controller.Security;
 using System.Security.Cryptography;
 
 namespace Controller.Tests;

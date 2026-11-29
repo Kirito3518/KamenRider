@@ -4,7 +4,7 @@ using System.Security.Authentication;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sunshine;
 
 namespace Agent.Tests;
 

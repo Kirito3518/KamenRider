@@ -16,7 +16,7 @@ The full .NET validation exposed a separate Stream Guard race: a queued allow co
 
 | Validation | Observed result |
 | --- | --- |
-| `dotnet test services/KamenRaider.slnx --artifacts-path <temporary-directory> --nologo --logger 'console;verbosity=normal'` after the Guard fix and review coverage | Agent **244/244**, Controller **224/224**, zero failures/skips; includes the **3** new HTTP acceptance cases |
+| `dotnet test services/KamanRaider.slnx --artifacts-path <temporary-directory> --nologo --logger 'console;verbosity=normal'` after the Guard fix and review coverage | Agent **244/244**, Controller **224/224**, zero failures/skips; includes the **3** new HTTP acceptance cases |
 | Controlled early-heartbeat source mutation, then exact restoration | All **3** new HTTP cases failed at the intended locked-status assertions; unmodified source passed in the final solution run |
 | PowerShell updater/package/install mock checks | **15 suites passed on each** of Windows PowerShell **5.1.22621.6133** and PowerShell **7.6.9**; includes public updater, transaction/recovery, concurrent-process exclusion, fresh-process extraction, temporary ACLs, package builds and **55** mocked Sunshine cases |
 | `NEXT_DIST_DIR=.next-agent-release-task6-validation pnpm test:machines` | **39** UI tests, **9** helper tests, and all **22** configured machine/API scenarios passed (including the final bad-thumbprint scenario) |
@@ -185,7 +185,7 @@ Rental readiness remains **NOT READY**, and live hardware and Restore Rx accepta
 
 ## Previous verification snapshot (2026-11-08; superseded by 2026-11-09 software results)
 
-- `dotnet test services/KamenRaider.slnx --no-restore` passed using an isolated `%TEMP%` output directory: Agent.Tests 238/238 and Controller.Tests 186/186, with zero skipped. The initial default-output run could not overwrite `Controller.dll` because the live Controller process held it; the isolated run left the running Controller untouched.
+- `dotnet test services/KamanRaider.slnx --no-restore` passed using an isolated `%TEMP%` output directory: Agent.Tests 238/238 and Controller.Tests 186/186, with zero skipped. The initial default-output run could not overwrite `Controller.dll` because the live Controller process held it; the isolated run left the running Controller untouched.
 - `pnpm test:machines` passed, including 12/12 MachinesManager tests and 9/9 VNC/installer helper tests plus the machine/API scenario harness. `pnpm test:auth` passed 8/8. `pnpm exec tsc --noEmit` passed. `pnpm lint` reported zero errors and one existing `@next/next/no-img-element` warning in `src/components/ui/resizable-navbar.tsx:249`.
 - `NEXT_DIST_DIR=.next-active-goal-validation pnpm build` passed on Next.js 16.4.3; `/admin/machines` was Partial Prerender and all 20 static pages generated. `Test-TightVncInstallPlan.ps1` passed and did not install an MSI or service.
 - Read-only Controller API reports one machine, `PC ทดสอบ 1`, pending, `notReady`, `canRent=false`, config/applied revision 2/2, Agent version `1.0.0+g3179c802b681`, and a fresh heartbeat. All eight readiness diagnostics (`baseline`, `bootChallenge`, `restoration`, `streamFence`, `desktopHealth`, `configurationRevision`, `leaseReconciliation`, `runtimeHealth`) currently report `unknown`. Public `/api/machines` returns zero rentable machines.

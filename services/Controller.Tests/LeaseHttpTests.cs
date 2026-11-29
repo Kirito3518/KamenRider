@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using KamenRaider.Contracts;
-using KamenRaider.Controller;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.Controller;
+using KamanRaider.Controller.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;

@@ -4,7 +4,7 @@ import { join } from "node:path";
 // Deterministic test-only encryption key (32 bytes base64) and slip directory.
 // Production resolves its own key from env/sidecar files.
 process.env.TOPUP_SETTINGS_KEY ??= Buffer.alloc(32, 7).toString("base64");
-process.env.TOPUP_SLIP_DIR ??= join(tmpdir(), "kamenraiderplay-topup-slips");
+process.env.TOPUP_SLIP_DIR ??= join(tmpdir(), "kamanraiderplay-topup-slips");
 
 type ObserverCallback = (entries: unknown[], observer: unknown) => void;
 

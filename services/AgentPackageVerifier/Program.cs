@@ -1,5 +1,5 @@
 using System.Text.Json;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 
 if (args.Length != 7 || args[0] != "validate-archive")
     return 2;

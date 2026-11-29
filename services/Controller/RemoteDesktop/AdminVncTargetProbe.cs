@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace KamenRaider.Controller.RemoteDesktop;
+namespace KamanRaider.Controller.RemoteDesktop;
 
 public interface IAdminVncTargetProbe
 {

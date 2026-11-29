@@ -1,16 +1,16 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using KamenRaider.Controller.Agents;
-using KamenRaider.Controller.Leases;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Machines;
-using KamenRaider.Controller.Security;
-using KamenRaider.Controller.RemoteDesktop;
+using KamanRaider.Controller.Agents;
+using KamanRaider.Controller.Leases;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Machines;
+using KamanRaider.Controller.Security;
+using KamanRaider.Controller.RemoteDesktop;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
-using KamenRaider.Contracts;
-namespace KamenRaider.Controller;
+using KamanRaider.Contracts;
+namespace KamanRaider.Controller;
 
 public sealed class ControllerOptions
 {
@@ -95,10 +95,10 @@ public static class ControllerHost
         builder.Services.TryAddSingleton<IAdminVncTargetProbe, AdminVncTargetProbe>();
         builder.Services.AddSingleton<AgentAuthentication>();
         builder.Services.AddSingleton<LeaseService>();
-        builder.Services.TryAddSingleton<KamenRaider.Controller.Network.IWakeSender>(_ => new KamenRaider.Controller.Network.WakeService(settings.WakeInterfaceAddress));
+        builder.Services.TryAddSingleton<KamanRaider.Controller.Network.IWakeSender>(_ => new KamanRaider.Controller.Network.WakeService(settings.WakeInterfaceAddress));
         if (Uri.TryCreate(settings.PublicIpEndpoint, UriKind.Absolute, out var publicIp) && publicIp.Scheme == "https") {
-            builder.Services.AddSingleton(_ => new KamenRaider.Controller.Network.PublicIpJob(new HttpClient(),publicIp));
-            builder.Services.AddHostedService(sp=>sp.GetRequiredService<KamenRaider.Controller.Network.PublicIpJob>());
+            builder.Services.AddSingleton(_ => new KamanRaider.Controller.Network.PublicIpJob(new HttpClient(),publicIp));
+            builder.Services.AddHostedService(sp=>sp.GetRequiredService<KamanRaider.Controller.Network.PublicIpJob>());
         }
         var app = builder.Build();
         app.UseWebSockets();

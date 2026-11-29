@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
 
-namespace KamenRaider.Controller.Machines;
+namespace KamanRaider.Controller.Machines;
 
 /// <summary>
 /// Admin-only PC-control endpoints. The browser never supplies an actor or a lease id: the

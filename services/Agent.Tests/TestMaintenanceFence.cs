@@ -1,4 +1,4 @@
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sunshine;
 
 namespace Agent.Tests;
 

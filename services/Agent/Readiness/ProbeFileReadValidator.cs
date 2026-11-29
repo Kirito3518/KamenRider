@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 internal enum ProbeFileAccessVerdict
 {

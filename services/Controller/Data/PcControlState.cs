@@ -1,9 +1,9 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 /// <summary>
 /// Admin PC-control operations. All mutations are admin-actor scoped, fail closed while the

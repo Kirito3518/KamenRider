@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
-using KamenRaider.Controller.RemoteDesktop;
+using KamanRaider.Controller.RemoteDesktop;
 
 namespace Controller.Tests;
 

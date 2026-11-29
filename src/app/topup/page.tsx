@@ -5,7 +5,7 @@ import { TopupPageWithSearch } from "@/components/topup/topup-page";
 import { TopupPageSkeleton } from "@/components/loading";
 
 export const metadata: Metadata = {
-  title: "เติมเงิน | KamenRaiderPlay",
+  title: "เติมเงิน | KamanRaiderPlay",
   description: "เติมเงินผ่าน TrueMoney Angpao, PromptPay QR และบัญชีธนาคาร",
 };
 

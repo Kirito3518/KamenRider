@@ -80,7 +80,7 @@ if ($Remove) {
 if (-not $isAdmin) { Write-Fail 'Run this from an ELEVATED PowerShell (Run as Administrator).'; exit 1 }
 
 Write-Host ''
-Write-Host '=== KamenRaider Mother remote-admin setup ===' -ForegroundColor Cyan
+Write-Host '=== KamanRaider Mother remote-admin setup ===' -ForegroundColor Cyan
 Write-Host ''
 
 # --- Tailscale ---------------------------------------------------------------
@@ -166,7 +166,7 @@ $existing = Get-LocalUser -Name $AccountName -ErrorAction SilentlyContinue
 if (-not $existing) {
     if ([string]::IsNullOrWhiteSpace($AccountPassword)) { $AccountPassword = New-RandomPassword }
     $secure = ConvertTo-SecureString $AccountPassword -AsPlainText -Force
-    New-LocalUser -Name $AccountName -Password $secure -FullName 'KamenRaider remote deploy' -Description 'Temporary remote deployment account' -PasswordNeverExpires -AccountNeverExpires | Out-Null
+    New-LocalUser -Name $AccountName -Password $secure -FullName 'KamanRaider remote deploy' -Description 'Temporary remote deployment account' -PasswordNeverExpires -AccountNeverExpires | Out-Null
     Add-LocalGroupMember -Group 'Administrators' -Member $AccountName
     Write-Ok "Created local administrator $AccountName"
 } else {

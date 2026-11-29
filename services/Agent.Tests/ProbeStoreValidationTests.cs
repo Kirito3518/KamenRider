@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using KamenRaider.Agent.Probe;
+using KamanRaider.Agent.Probe;
 
-namespace KamenRaider.Agent.Tests;
+namespace KamanRaider.Agent.Tests;
 
 public sealed class ProbeStoreValidationTests
 {
@@ -18,7 +18,7 @@ public sealed class ProbeStoreValidationTests
         var path = ProbeStorePath.BuildManagedFilePath(parent, MachineId);
 
         Assert.Equal(
-            Path.Combine(parent, "KamenRaiderProbe", MachineId, "restore-test.bin"),
+            Path.Combine(parent, "kamenraiderprobe", MachineId, "restore-test.bin"),
             path);
     }
 

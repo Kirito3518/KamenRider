@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 internal sealed record ProbeStorePolicy(
     string VolumeId,
@@ -304,7 +304,7 @@ internal sealed class WindowsManagedProbeFile : IManagedProbeFile
     private SafeDirectorySet OpenManagedDirectories(WindowsValidatedProbeLocation location, bool createIfMissing)
     {
         RevalidateParentChain(location);
-        var probeRoot = Path.Combine(location.ParentPath, "KamenRaiderProbe");
+        var probeRoot = Path.Combine(location.ParentPath, "kamenraiderprobe");
         var machineDirectory = Path.Combine(probeRoot, location.MachineId);
         var assessments = new List<ProbeDirectoryAssessment>();
         try
@@ -419,7 +419,7 @@ internal sealed class WindowsManagedProbeFile : IManagedProbeFile
         out FileStream stream,
         out string fileId)
     {
-        var markerPath = Path.Combine(location.ParentPath, "KamenRaiderProbe", location.MachineId, "restore-test.bin");
+        var markerPath = Path.Combine(location.ParentPath, "kamenraiderprobe", location.MachineId, "restore-test.bin");
         var desiredAccess = GenericRead | (readWrite ? GenericWrite : 0) | ReadControl | FileReadAttributes;
         var handle = Native.CreateFile(
             markerPath,
@@ -457,7 +457,7 @@ internal sealed class WindowsManagedProbeFile : IManagedProbeFile
 
     private FileStream CreateMarker(WindowsValidatedProbeLocation location)
     {
-        var path = Path.Combine(location.ParentPath, "KamenRaiderProbe", location.MachineId, "restore-test.bin");
+        var path = Path.Combine(location.ParentPath, "kamenraiderprobe", location.MachineId, "restore-test.bin");
         try
         {
             return FileSystemAclExtensions.Create(
@@ -488,7 +488,7 @@ internal sealed class WindowsManagedProbeFile : IManagedProbeFile
             throw new UnauthorizedAccessException("The managed marker is not a single-link regular file on the validated volume.");
 
         var id = ReadFileId(handle);
-        var expectedPath = Path.Combine(location.ParentPath, "KamenRaiderProbe", location.MachineId, "restore-test.bin");
+        var expectedPath = Path.Combine(location.ParentPath, "kamenraiderprobe", location.MachineId, "restore-test.bin");
         if (id.VolumeSerialNumber == 0 ||
             id.VolumeSerialNumber != information.VolumeSerialNumber ||
             !HasExpectedFinalPath(handle, "\\\\?\\" + Path.GetFullPath(expectedPath)) ||

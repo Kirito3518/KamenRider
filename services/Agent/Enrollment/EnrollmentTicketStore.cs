@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Enrollment;
+namespace KamanRaider.Agent.Enrollment;
 
 public sealed class EnrollmentTicketStore(string directory)
 {

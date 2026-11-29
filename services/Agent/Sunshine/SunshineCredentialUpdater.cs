@@ -2,7 +2,7 @@
 // is Windows-only by construction.
 #pragma warning disable CA1416
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>
 /// Applies the fleet-wide Sunshine management credential when a successful sync response reports a

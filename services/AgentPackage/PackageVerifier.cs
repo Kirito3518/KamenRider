@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
 
-namespace KamenRaider.AgentPackage;
+namespace KamanRaider.AgentPackage;
 
 public static class PackageVerifier
 {

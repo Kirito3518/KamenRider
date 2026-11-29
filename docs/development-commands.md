@@ -63,11 +63,11 @@ Get-NetTCPConnection -State Listen -LocalPort 5081,7443,3000 -ErrorAction Silent
 Stop-Process -Id <pid> -Force
 
 # Start the dev Controller (reads .env.local; Development environment)
-Set-Location C:\Users\User\Documents\kamenraiderplay
+Set-Location C:\Users\User\Documents\kamanraiderplay
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\agent\dev\Run-Controller-Local.ps1
 
 # Start the web dev server (separate window)
-Set-Location C:\Users\User\Documents\kamenraiderplay
+Set-Location C:\Users\User\Documents\kamanraiderplay
 pnpm dev
 ```
 
@@ -109,7 +109,7 @@ curl.exe -N -H "Accept: text/event-stream" http://localhost:3000/api/machines/st
 
 ```powershell
 # USER โ€” current SQLite schema version (Python from this tool environment)
-& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamenraiderplay\data\controller.sqlite?mode=ro',uri=True);print('user_version',c.execute('pragma user_version').fetchone()[0]);print('quarantine',c.execute('select quarantine_active,quarantine_reason from controller_restore_state').fetchall())"
+& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamanraiderplay\data\controller.sqlite?mode=ro',uri=True);print('user_version',c.execute('pragma user_version').fetchone()[0]);print('quarantine',c.execute('select quarantine_active,quarantine_reason from controller_restore_state').fetchall())"
 ```
 
 Expected on this host after the latest work: `user_version 25`, quarantine active on the existing database, machine `c24afโ€ฆ` pending/unreachable with empty hostname until the installed Agent is upgraded.
@@ -150,14 +150,14 @@ Remove-Item $tmp -Force
 ```powershell
 # USER โ€” online backup of the dev database while the Controller is running
 & '.\services\Controller\bin\Debug\net10.0\Controller.exe' --backup-database `
-  'C:\Users\User\Documents\kamenraiderplay\data\controller.sqlite' `
-  ('C:\Users\User\Documents\kamenraiderplay\.next-local\backup\controller-' + (Get-Date -Format 'yyyyMMddTHHmmssZ') + '.db')
+  'C:\Users\User\Documents\kamanraiderplay\data\controller.sqlite' `
+  ('C:\Users\User\Documents\kamanraiderplay\.next-local\backup\controller-' + (Get-Date -Format 'yyyyMMddTHHmmssZ') + '.db')
 ```
 
 ```powershell
 # USER โ€” clean test without quarantine: use a fresh absolute database path in .env.local
 # (stop the Controller first). Do not delete the old file if you may want to inspect it.
-# CONTROLLER_DATABASE_PATH=C:\Users\User\Documents\kamenraiderplay\data\controller-test-YYYYMMDD.sqlite
+# CONTROLLER_DATABASE_PATH=C:\Users\User\Documents\kamanraiderplay\data\controller-test-YYYYMMDD.sqlite
 # Then start with scripts\agent\dev\Run-Controller-Local.ps1 again.
 ```
 

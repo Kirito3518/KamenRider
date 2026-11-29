@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 /// <summary>
 /// Agent-reported machine profile (hostname, CPU, GPU, RAM). These values are display and diagnostic

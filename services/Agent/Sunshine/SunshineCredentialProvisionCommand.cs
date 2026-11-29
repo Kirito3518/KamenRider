@@ -1,7 +1,7 @@
 using System.Security.Principal;
 using System.Text;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 internal static class SunshineCredentialProvisionCommand
 {

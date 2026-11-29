@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using KamenRaider.Agent;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Sunshine;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

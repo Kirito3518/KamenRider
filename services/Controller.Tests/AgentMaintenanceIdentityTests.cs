@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using KamenRaider.AgentMaintenance;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
 namespace Controller.Tests;
 

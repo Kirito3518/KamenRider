@@ -1,8 +1,8 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Startup;
+namespace KamanRaider.Agent.Startup;
 
-// TEST ONLY. Registered when KAMENRAIDER_AGENT_LAB_READY=1 so the rental/pairing flow can be
+// TEST ONLY. Registered when kamenraider_agent_lab_ready=1 so the rental/pairing flow can be
 // exercised without the hardware-qualified boot baseline, restoration and desktop health
 // evidence providers. Never enable this on a machine that is actually rented out.
 public sealed class LabBootBaselineEvidence : IBootBaselineEvidence

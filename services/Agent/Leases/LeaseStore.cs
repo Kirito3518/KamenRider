@@ -1,5 +1,5 @@
 using System.Text.Json;
-namespace KamenRaider.Agent.Leases;
+namespace KamanRaider.Agent.Leases;
 public record LeaseSnapshot(string RentalId,long Revision,DateTimeOffset ExpiresAtUtc,string BootId,string LastCommandId,long DeadlineUptimeMilliseconds,long? RecoveryDeadlineUptimeMilliseconds=null);
 public class LeaseStore(string directory) {
  private string FilePath=>Path.Combine(directory,"lease.json");

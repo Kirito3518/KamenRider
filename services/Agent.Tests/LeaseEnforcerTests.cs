@@ -1,8 +1,8 @@
 using System.Text.Json;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 
@@ -183,7 +183,7 @@ public class LeaseEnforcerTests
     public async Task BlockedSyncDoesNotApplyCommandsOrConfirmLease()
     {
         using var f = new Fixture();
-        var dispatcher = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
+        var dispatcher = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
         var serverTime = f.Clock.Now;
         await dispatcher.AcceptAsync(new(serverTime, new(1, 5000, 6000), [f.Command()], null), f.Clock.UptimeMilliseconds, default);
         Assert.Equal(1, f.Enforcer.Current!.Revision);
@@ -385,7 +385,7 @@ public class LeaseEnforcerTests
     public async Task SyncDispatchQueuesExactResultAndRecoversLostAckByRetry()
     {
         using var f = new Fixture();
-        var dispatch = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
+        var dispatch = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
         var cmd = f.Command();
         await dispatch.AcceptAsync(new(f.Clock.Now, new(1, 5000, 6000), [cmd]), default);
         Assert.Equal(new CommandResult("cmd", "applied", 1), Assert.Single(dispatch.PendingResults));
@@ -416,7 +416,7 @@ public class LeaseEnforcerTests
         var now = f.Clock.Now;
         var cmd = f.Command();
         f.Clock.Now = f.Clock.Now.AddDays(-1);
-        var dispatch = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
+        var dispatch = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
         await dispatch.AcceptAsync(new(now, new(1, 5000, 6000), [cmd]), default);
         f.Clock.Advance(60);
         await f.Enforcer.EnforceAsync(default);
@@ -462,7 +462,7 @@ public class LeaseEnforcerTests
         var requestStart = f.Clock.UptimeMilliseconds;
         f.Clock.Now = f.Clock.Now.AddDays(-1);
         f.Clock.Advance(20);
-        var dispatch = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
+        var dispatch = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
         await dispatch.AcceptAsync(new(server, new(1, 5000, 6000), [cmd]), requestStart, default);
         f.Clock.Advance(40);
         await f.Enforcer.EnforceAsync(default);
@@ -616,7 +616,7 @@ public class LeaseEnforcerTests
         await f.Enforcer.ConfirmAsync(confirmation, default);
         var api = new PairApi();
         var session = new PairingSession(api, () => f.Enforcer.CanStream, () => f.Enforcer.CurrentPairingScope, f.Clock);
-        var dispatcher = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer, session);
+        var dispatcher = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer, session);
         var offer = await dispatcher.GetPairingOfferAsync(default);
         Assert.NotNull(offer);
         Assert.Equal("rental", offer.RentalId);
@@ -645,7 +645,7 @@ public class LeaseEnforcerTests
         await f.Enforcer.ConfirmAsync(confirmation, default);
         var api = new PairApi();
         var session = new PairingSession(api, () => f.Enforcer.CanStream, () => f.Enforcer.CurrentPairingScope, f.Clock);
-        var dispatcher = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer, session);
+        var dispatcher = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer, session);
         await dispatcher.GetPairingOfferAsync(default);
         f.Clock.Advance(10);
         f.Clock.Now = f.Clock.Now.AddDays(-1);
@@ -696,7 +696,7 @@ public class LeaseEnforcerTests
         await f.Enforcer.ApplyAsync(f.Command(), default);
         await f.Enforcer.ConfirmAsync(confirmation, default);
         var restarted = f.New();
-        var importer = new KamenRaider.Agent.Startup.LeaseEnforcerReconciledLeaseImporter(restarted);
+        var importer = new KamanRaider.Agent.Startup.LeaseEnforcerReconciledLeaseImporter(restarted);
         Assert.True(await importer.ImportAsync(confirmation, f.Clock.Now, f.Clock.UptimeMilliseconds, default));
         Assert.Equal(confirmation.ExpiresAtUtc, restarted.Current!.ExpiresAtUtc);
         Assert.False(restarted.CanStream);
@@ -715,7 +715,7 @@ public class LeaseEnforcerTests
         f.Clock.BootId = "next";
         f.Clock.UptimeMilliseconds = 100;
         var restarted = f.New();
-        var importer = new KamenRaider.Agent.Startup.LeaseEnforcerReconciledLeaseImporter(restarted);
+        var importer = new KamanRaider.Agent.Startup.LeaseEnforcerReconciledLeaseImporter(restarted);
         Assert.True(await importer.ImportAsync(confirmation, f.Clock.Now, f.Clock.UptimeMilliseconds, default));
         Assert.Equal(confirmation.ExpiresAtUtc, restarted.Current!.ExpiresAtUtc);
         Assert.Equal(60100, restarted.Current.DeadlineUptimeMilliseconds);

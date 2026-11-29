@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace KamenRaider.Agent.Hardware;
+namespace KamanRaider.Agent.Hardware;
 
 /// <summary>
 /// Windows implementation of <see cref="IHardwareSource"/>. The readings are display-only diagnostics:

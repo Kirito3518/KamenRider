@@ -17,7 +17,7 @@ Stop-Service 'SunshineService' -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
 
 # ตั้ง username/password ใหม่ (แก้ค่าได้ตามต้องการ)
-& 'C:\Program Files\Sunshine\Sunshine.exe' --creds kamenrider 'KamenLab123!'
+& 'C:\Program Files\Sunshine\Sunshine.exe' --creds kamanrider 'KamanLab123!'
 
 # ตรวจว่า state ถูกเขียน (username ต้องเปลี่ยนตามที่สั่ง)
 Get-Content 'C:\Program Files\Sunshine\config\sunshine_state.json' |
@@ -30,7 +30,7 @@ Get-Service 'SunshineService' | Format-Table Name,Status,StartType
 
 หลังรีเซ็ต:
 1. เข้า `https://kamanriderplay.com/admin/settings/sunshine`
-2. ตั้ง fleet credential เป็น **username/password เดียวกัน** (`kamenrider` / `KamenLab123!`) — หน้านี้ไม่ถามรหัสเดิม
+2. ตั้ง fleet credential เป็น **username/password เดียวกัน** (`kamanrider` / `KamanLab123!`) — หน้านี้ไม่ถามรหัสเดิม
 3. ที่เครื่องลูก เคลียร์ Agent credential store แล้ว restart Agent เพื่อบังคับให้ดึง revision ใหม่:
    ```powershell
    Remove-Item 'C:\ProgramData\KamenRaider\Agent\sunshine' -Recurse -Force -ErrorAction SilentlyContinue

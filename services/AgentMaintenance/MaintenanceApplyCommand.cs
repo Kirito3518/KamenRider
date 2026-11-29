@@ -1,6 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 
 namespace KamenRaider.AgentMaintenance;
 

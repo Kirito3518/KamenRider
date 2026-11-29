@@ -1,4 +1,4 @@
-namespace KamenRaider.Contracts;
+namespace KamanRaider.Contracts;
 
 /// <summary>
 /// Admin PC-control snapshot: one entry for every machine, plus the allocation-holding lease

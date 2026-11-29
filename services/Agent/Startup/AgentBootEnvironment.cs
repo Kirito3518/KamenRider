@@ -1,8 +1,8 @@
-using KamenRaider.Agent.Parsec;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Parsec;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Startup;
+namespace KamanRaider.Agent.Startup;
 
 /// <summary>
 /// Boot cleanup for the 0jay-style agent: Sunshine unpair must succeed (it is the stream gate);

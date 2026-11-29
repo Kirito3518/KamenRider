@@ -3,7 +3,7 @@ using System.Runtime.Versioning;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 // One directory only. A caller must assess every ancestor and the managed child, retain all
 // successful handles for the whole operation, and perform the separate reparse/volume/ACL checks.

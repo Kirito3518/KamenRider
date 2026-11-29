@@ -1,4 +1,4 @@
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sunshine;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;

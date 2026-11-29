@@ -135,7 +135,7 @@ function New-BootstrapPrivateDirectory {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
  public static class BootstrapDirectories {
   [StructLayout(LayoutKind.Sequential)] private struct SecurityAttributes { public int Length; public IntPtr SecurityDescriptor; [MarshalAs(UnmanagedType.Bool)] public bool InheritHandle; }
   [DllImport("kernel32.dll", EntryPoint="CreateDirectoryW", CharSet=CharSet.Unicode, SetLastError=true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool CreateDirectoryNative(string path, ref SecurityAttributes attributes);

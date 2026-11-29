@@ -1,4 +1,4 @@
-using KamenRaider.Controller.Data;
+using KamanRaider.Controller.Data;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
@@ -59,7 +59,7 @@ public sealed class AgentUpdateMigrationTests
                     "015-agent-sync-proof.sql", "016-agent-sync-challenge-rate-limit.sql",
                 })
                 {
-                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
                     using var reader = new StreamReader(resource);
                     using var migration = connection.CreateCommand();
                     migration.Transaction = transaction;
@@ -137,7 +137,7 @@ public sealed class AgentUpdateMigrationTests
             {
                 foreach (var name in new[] { "012-agent-releases.sql", "013-agent-update-downloads.sql" })
                 {
-                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
                     using var reader = new StreamReader(resource);
                     using var migration = seed.CreateCommand();
                     migration.CommandText = reader.ReadToEnd();
@@ -225,7 +225,7 @@ public sealed class AgentUpdateMigrationTests
             {
                 foreach (var name in new[] { "012-agent-releases.sql", "013-agent-update-downloads.sql", "014-agent-maintenance-chains.sql" })
                 {
-                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
                     using var reader = new StreamReader(resource);
                     using var migration = connection.CreateCommand();
                     migration.Transaction = transaction;
@@ -278,7 +278,7 @@ public sealed class AgentUpdateMigrationTests
             {
                 foreach (var name in new[] { "012-agent-releases.sql", "013-agent-update-downloads.sql", "014-agent-maintenance-chains.sql", "015-agent-sync-proof.sql" })
                 {
-                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                    using var resource = typeof(ControllerDatabase).Assembly.GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
                     using var reader = new StreamReader(resource);
                     using var migration = connection.CreateCommand();
                     migration.Transaction = transaction;
@@ -329,7 +329,7 @@ public sealed class AgentUpdateMigrationTests
         })
         {
             using var resource = typeof(ControllerDatabase).Assembly
-                .GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                .GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
             using var reader = new StreamReader(resource);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;

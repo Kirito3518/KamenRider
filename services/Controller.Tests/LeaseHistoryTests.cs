@@ -1,4 +1,4 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 
 namespace Controller.Tests;

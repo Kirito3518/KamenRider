@@ -95,7 +95,7 @@ public sealed class WindowsMaintenanceSourceBindingAuthorization : IMaintenanceS
 [SupportedOSPlatform("windows")]
 public sealed class WindowsPowerShellMaintenanceFirewallFence : IWindowsMaintenanceFirewallFence
 {
-    public const string RuleName = "KamenRaider Maintenance Fence - Sunshine";
+    public const string RuleName = "KamanRaider Maintenance Fence - Sunshine";
     private const int MaximumOutputCharacters = 8192;
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
     private readonly IEffectiveMaintenanceFirewallPolicyReader reader;
@@ -119,7 +119,7 @@ public sealed class WindowsPowerShellMaintenanceFirewallFence : IWindowsMaintena
                 "$ErrorActionPreference='Stop'\n" +
                 "$name=" + Quote(RuleName) + "\n" +
                 "Remove-NetFirewallRule -Name $name -ErrorAction SilentlyContinue\n" +
-                "New-NetFirewallRule -Name $name -DisplayName $name -Description 'KamenRaider maintenance fence' " +
+                "New-NetFirewallRule -Name $name -DisplayName $name -Description 'KamanRaider maintenance fence' " +
                 "-Direction Inbound -Action Block -Program " + Quote(executable) +
                 " -Profile Any -Enabled True -EdgeTraversalPolicy Block -ErrorAction Stop | Out-Null\n");
             var policy = reader.ReadActivePolicy();

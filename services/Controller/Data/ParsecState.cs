@@ -1,10 +1,10 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Security;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Security;
 using Microsoft.Data.Sqlite;
 using System.Text;
 using System.Text.Json;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 /// <summary>
 /// Renter-supplied Parsec account login (0jay-style). The Agent decrypts the sealed secret in

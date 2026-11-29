@@ -1,4 +1,4 @@
-namespace KamenRaider.Contracts;
+namespace KamanRaider.Contracts;
 
 /// <summary>
 /// Bounded hardware identity reported by the Agent at enrollment and on sync. The values are

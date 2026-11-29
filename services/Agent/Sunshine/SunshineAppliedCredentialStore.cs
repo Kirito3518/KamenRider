@@ -7,7 +7,7 @@ using System.Text.Json;
 // protected ACLs, and DPAPI-adjacent storage. The composition root rejects non-Windows first.
 #pragma warning disable CA1416
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>
 /// Persists only the fleet Sunshine management credential revision this Agent has applied. It never

@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Net.Http.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Contracts;
-namespace KamenRaider.Agent.Enrollment;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Contracts;
+namespace KamanRaider.Agent.Enrollment;
 public sealed class EnrollmentClient(HttpClient client,DeviceIdentity identity)
 {
     public Task<EnrollmentResult> EnrollAsync(Uri controller,string localIp,string macAddress,int moonlightPort,int sunshinePort,string? enrollmentTicket,CancellationToken token) =>

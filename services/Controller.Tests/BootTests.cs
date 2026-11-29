@@ -1,5 +1,5 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
 namespace Controller.Tests;
 public class BootTests {
  [Theory][InlineData("notReady")][InlineData("unknown")]

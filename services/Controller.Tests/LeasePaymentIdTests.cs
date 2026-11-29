@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using KamenRaider.Contracts;
-using KamenRaider.Controller;
+using KamanRaider.Contracts;
+using KamanRaider.Controller;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;

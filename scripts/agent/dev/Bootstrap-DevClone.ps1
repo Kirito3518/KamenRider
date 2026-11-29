@@ -58,7 +58,7 @@ $ErrorActionPreference = 'Stop'
 # Pick up PATH changes made after this PowerShell session started (e.g. a just-installed SDK).
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$legacyRepo = 'C:\Users\User\Documents\kamenraiderplay'   # committed in .env.local by the original dev machine
+$legacyRepo = 'C:\Users\User\Documents\kamanraiderplay'   # committed in .env.local by the original dev machine
 $envFile = Join-Path $repo '.env.local'
 $dataDir = Join-Path $repo 'data'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -121,7 +121,7 @@ function Move-ToArchive([string]$Pattern) {
 }
 
 Write-Host ''
-Write-Host "=== KamenRaider dev bootstrap ===" -ForegroundColor Cyan
+Write-Host "=== KamanRaider dev bootstrap ===" -ForegroundColor Cyan
 Write-Host "Repo: $repo"
 Write-Host ''
 

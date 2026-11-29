@@ -1,6 +1,6 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using System.Text.Json;
-namespace KamenRaider.Agent.Configuration;
+namespace KamanRaider.Agent.Configuration;
 public sealed class AppliedConfiguration {
  private readonly string path;
  public ConfigurationDto? Current {get;private set;}

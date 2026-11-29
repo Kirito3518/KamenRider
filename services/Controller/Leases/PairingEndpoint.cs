@@ -1,6 +1,6 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-namespace KamenRaider.Controller.Leases;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+namespace KamanRaider.Controller.Leases;
 public static class PairingEndpoint {
  public static void MapPairing(this WebApplication app){
   app.MapGet("/internal/leases/{id}/pair/pending",(string id,HttpContext context,ControllerDatabase db)=>{

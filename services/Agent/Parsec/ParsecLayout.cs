@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>A point in the reference screen coordinates of the Parsec login layout.</summary>
 public readonly record struct ParsecPoint(int X, int Y);

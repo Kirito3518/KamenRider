@@ -12,7 +12,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Runs one PowerShell script in the signed-in user's desktop, the way LordX3d agent-parsec's
@@ -55,8 +55,8 @@ public sealed class ParsecInteractiveRunner : IParsecDesktopAutomation
     private const int SchtasksTimeoutSeconds = 30;
     private const int SchtasksDeleteTimeoutSeconds = 15;
     private const int MaximumSteps = 60;
-    private const string TaskNamePrefix = "KamenRaiderParsec-";
-    private const string PipeNamePrefix = "kamenraider-parsec-";
+    private const string TaskNamePrefix = "KamanRaiderParsec-";
+    private const string PipeNamePrefix = "kamanraider-parsec-";
 
     private static readonly TimeSpan StatusPollInterval = TimeSpan.FromMilliseconds(200);
     private static readonly SecurityIdentifier SystemSid = new(WellKnownSidType.LocalSystemSid, null);

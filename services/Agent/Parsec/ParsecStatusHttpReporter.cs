@@ -1,18 +1,18 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Contracts;
 using Microsoft.Extensions.Logging;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Signed HTTPS delivery of Parsec attempt statuses to the Controller, the way 0jay-v2's
 /// <c>parsecStatusHTTPReporter</c> posted to <c>/api/agent/parsec-status</c>.
 /// </summary>
 /// <remarks>
-/// The request is authenticated exactly like <see cref="KamenRaider.Agent.Sync.SyncClient"/>:
+/// The request is authenticated exactly like <see cref="KamanRaider.Agent.Sync.SyncClient"/>:
 /// POST <c>/agent/parsec-status</c> with the JSON body, <c>X-Agent-Id</c>,
 /// <c>X-Agent-Timestamp</c>, <c>X-Agent-Nonce</c> and <c>X-Agent-Signature</c> over the exact
 /// body bytes. Each retry re-signs with a fresh nonce, because the Controller treats a reused

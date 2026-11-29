@@ -3,8 +3,8 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Contracts;
-using KamenRaider.Controller;
+using KamanRaider.Contracts;
+using KamanRaider.Controller;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -25,14 +25,14 @@ public class EnrollmentHttpTests
         var signature=Convert.ToBase64String(key.SignData(Encoding.UTF8.GetBytes($"restart-pc\nPOST\n/agent/enroll\n{timestamp}\n{nonce}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)))}"),HashAlgorithmName.SHA256));
         string ticket;
         await using(var first=Build(path)) {
-            await first.StartAsync();var database=first.Services.GetRequiredService<KamenRaider.Controller.Data.ControllerDatabase>();ticket=database.CreateEnrollmentTicket().Ticket;
+            await first.StartAsync();var database=first.Services.GetRequiredService<KamanRaider.Controller.Data.ControllerDatabase>();ticket=database.CreateEnrollmentTicket().Ticket;
             using var client=first.GetTestClient();client.BaseAddress=new Uri("https://localhost");client.DefaultRequestHeaders.Add("Test-Local-Port","5102");
             using var accepted=await Send(client);Assert.Equal(HttpStatusCode.OK,accepted.StatusCode);await first.StopAsync();
         }
         await using(var second=Build(path)) {
             await second.StartAsync();using var client=second.GetTestClient();client.BaseAddress=new Uri("https://localhost");client.DefaultRequestHeaders.Add("Test-Local-Port","5102");
             using var replay=await Send(client);Assert.Equal(HttpStatusCode.Unauthorized,replay.StatusCode);
-            Assert.Equal("pending",Assert.Single(second.Services.GetRequiredService<KamenRaider.Controller.Data.ControllerDatabase>().List()).ApprovalStatus);
+            Assert.Equal("pending",Assert.Single(second.Services.GetRequiredService<KamanRaider.Controller.Data.ControllerDatabase>().List()).ApprovalStatus);
             await second.StopAsync();
         }
         File.Delete(path);

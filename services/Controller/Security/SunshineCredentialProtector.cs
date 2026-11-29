@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace KamenRaider.Controller.Security;
+namespace KamanRaider.Controller.Security;
 
 /// <summary>
 /// AES-256-GCM protector for the fleet-wide Sunshine management credential. The key is supplied

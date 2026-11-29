@@ -6,9 +6,9 @@
 .DESCRIPTION
   Run on a CHILD PC (the rental machine). The script:
     * stops and deletes the KamenRaider Agent service and any legacy KamenRaider Stream Guard service,
-    * removes the protected install directories (C:\Program Files\KamenRaider and
-      C:\ProgramData\KamenRaider) including installer staging/evidence leftovers,
-    * removes the KamenRaider firewall rules created by the installer,
+    * removes the protected install directories (C:\Program Files\KamanRaider and
+      C:\ProgramData\KamanRaider) including installer staging/evidence leftovers,
+    * removes the KamanRaider firewall rules created by the installer,
     * prints a diagnostic of the ACL chain that the bootstrap installer validates, and
       reports the exact untrusted writable ACEs (with the icacls command to remove them).
 
@@ -48,7 +48,7 @@ function Test-IsAdministrator {
 
 if (-not (Test-IsAdministrator)) {
     Write-Host ''
-    Write-Host 'KamenRaider cleanup needs Administrator rights.' -ForegroundColor Yellow
+    Write-Host 'KamanRaider cleanup needs Administrator rights.' -ForegroundColor Yellow
     Write-Host 'A new elevated PowerShell window will open - accept the Windows prompt.' -ForegroundColor Yellow
     $command = "irm '$scriptUrl' | iex"
     Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $command)
@@ -169,10 +169,10 @@ $productDirectory = Join-Path $env:ProgramFiles 'KamenRaider'
 $dataDirectory = Join-Path $env:ProgramData 'KamenRaider'
 
 if (-not $DiagnoseOnly) {
-    Write-Host '[*] Removing KamenRaider services'
-    $services = @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^KamenRaider' })
+    Write-Host '[*] Removing KamanRaider services'
+    $services = @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^KamanRaider' })
     if ($services.Count -eq 0) {
-        Write-Host '    no KamenRaider services found'
+        Write-Host '    no KamanRaider services found'
     }
     foreach ($service in $services) {
         Write-Host "    $($service.Name) [$($service.Status)]"
@@ -189,9 +189,9 @@ if (-not $DiagnoseOnly) {
         else { Write-Host "    STILL PRESENT: $directory" -ForegroundColor Red }
     }
 
-    Write-Host '[*] Removing KamenRaider firewall rules'
+    Write-Host '[*] Removing KamanRaider firewall rules'
     $rules = @(Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match 'KamenRaider' })
-    if ($rules.Count -eq 0) { Write-Host '    no KamenRaider firewall rules found' }
+    if ($rules.Count -eq 0) { Write-Host '    no KamanRaider firewall rules found' }
     foreach ($rule in $rules) {
         Write-Host "    $($rule.DisplayName)"
         if (-not $Plan) {

@@ -1,7 +1,7 @@
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text.Json;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sunshine;
 
 namespace Agent.Tests;
 

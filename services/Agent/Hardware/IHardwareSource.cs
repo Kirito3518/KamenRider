@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Hardware;
+namespace KamanRaider.Agent.Hardware;
 
 /// <summary>
 /// Raw host readings used to build the bounded display hardware profile reported to the Controller.

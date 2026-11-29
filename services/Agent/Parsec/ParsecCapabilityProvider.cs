@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Detects a machine-wide Parsec install and advertises the boot-only public key while it exists.

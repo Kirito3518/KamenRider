@@ -1,4 +1,4 @@
-using KamenRaider.Controller.Network;
+using KamanRaider.Controller.Network;
 using System.Net;
 namespace Controller.Tests;
 public class NetworkTests {

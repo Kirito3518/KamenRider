@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using KamenRaider.Controller;
+using KamanRaider.Controller;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 namespace Controller.Tests;
 public class PairingTests {
  const string Id="0123456789abcdef0123456789abcdef";
@@ -34,7 +34,7 @@ public class PairingTests {
  }
  [Fact] public async Task DisposeClearsRetainedPinsAndCancelsExpiration(){using var f=new LeaseFixture();var clock=new TimerClock{Now=f.Time.Now};f.Db.Dispose();f.Db=new(f.Path,clock:clock);f.Sync();var lease=await f.Active();Offer(f,lease);f.Db.QueuePairing(lease.Id,"alice",new("alice",Id,"1234","dispose"));Assert.Equal(1,RetainedPinCount(f.Db));f.Db.Dispose();Assert.Equal(0,RetainedPinCount(f.Db));Assert.All(clock.Timers,t=>Assert.True(t.Disposed));clock.Advance(TimeSpan.FromMinutes(1));}
  // Inspect retention directly: calling any production query would itself purge and hide the idle-memory defect.
- static int RetainedPinCount(KamenRaider.Controller.Data.ControllerDatabase db)=>((System.Collections.IDictionary)typeof(KamenRaider.Controller.Data.ControllerDatabase).GetField("pairingPins",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(db)!).Count;
+ static int RetainedPinCount(KamanRaider.Controller.Data.ControllerDatabase db)=>((System.Collections.IDictionary)typeof(KamanRaider.Controller.Data.ControllerDatabase).GetField("pairingPins",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(db)!).Count;
  sealed class TimerClock:TimeProvider {
   public DateTimeOffset Now;public List<ManualTimer> Timers=[];public override DateTimeOffset GetUtcNow()=>Now;
   public override ITimer CreateTimer(TimerCallback callback,object? state,TimeSpan dueTime,TimeSpan period){var timer=new ManualTimer(callback,state,Now+dueTime);Timers.Add(timer);return timer;}

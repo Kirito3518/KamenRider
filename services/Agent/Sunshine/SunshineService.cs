@@ -1,9 +1,9 @@
 using System.Net;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Contracts;
 using Microsoft.Extensions.Options;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>
 /// Local stream cleanup used by lease end/expiry/shutdown and boot reconciliation.

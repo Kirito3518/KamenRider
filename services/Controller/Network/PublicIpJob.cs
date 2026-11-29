@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-namespace KamenRaider.Controller.Network;
+namespace KamanRaider.Controller.Network;
 public sealed class PublicIpJob(HttpClient http,Uri endpoint):BackgroundService {
  public string? Address {get;private set;}
  public bool Stale {get;private set;}=true;

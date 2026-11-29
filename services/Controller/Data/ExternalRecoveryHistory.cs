@@ -1,4 +1,4 @@
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 /// <summary>
 /// Supplies authenticated, durable allocation, payment, and revocation history that is independent

@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace KamenRaider.Agent.Sync;
+namespace KamanRaider.Agent.Sync;
 
 public static class AgentBuildVersion
 {

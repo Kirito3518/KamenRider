@@ -1,9 +1,9 @@
 using System.Runtime.Versioning;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Hardware;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Agent.Sync;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Hardware;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sync;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -21,7 +21,7 @@ public class SunshineCredentialHostCompositionTests
         Directory.CreateDirectory(dataDirectory);
         try
         {
-            using var host = KamenRaider.Agent.AgentHost.Build([], builder => ConfigureTestAgentOptions(builder, dataDirectory));
+            using var host = KamanRaider.Agent.AgentHost.Build([], builder => ConfigureTestAgentOptions(builder, dataDirectory));
 
             var hostedServices = host.Services.GetServices<IHostedService>().ToList();
             Assert.Single(hostedServices.OfType<SunshineCredentialWorker>());

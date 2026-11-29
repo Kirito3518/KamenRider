@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>Result of one signed fleet Sunshine credential fetch.</summary>
 public abstract record SunshineCredentialFetchOutcome
@@ -24,7 +24,7 @@ public abstract record SunshineCredentialFetchOutcome
 
 /// <summary>
 /// Signed client for the Controller fleet Sunshine credential endpoint. Signing matches
-/// <see cref="KamenRaider.Agent.Sync.SyncClient"/>: the canonical Agent signature covers the method,
+/// <see cref="KamanRaider.Agent.Sync.SyncClient"/>: the canonical Agent signature covers the method,
 /// path, timestamp, nonce, and SHA-256 of the exact JSON body. TLS validation is never bypassed and
 /// the response body is bounded before it is parsed. Credential values are never logged here.
 /// </summary>

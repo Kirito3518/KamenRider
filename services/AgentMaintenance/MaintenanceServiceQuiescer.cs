@@ -95,7 +95,7 @@ public sealed class MaintenanceServiceQuiescer(
         await prerequisites.VerifyStillHeldAsync(cancellationToken).ConfigureAwait(false);
         var remaining = processes.FindByExecutablePath(normalized.ProcessImagePaths);
         if (remaining.Count != 0)
-            throw new InvalidOperationException("A KamenRaider or Sunshine process remains after service stop; the installation tree must not be mutated.");
+            throw new InvalidOperationException("A KamanRaider or Sunshine process remains after service stop; the installation tree must not be mutated.");
 
         foreach (var definition in Definitions(normalized))
         {

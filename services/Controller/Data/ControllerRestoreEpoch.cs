@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 /// <summary>
 /// Maintains the external generation marker used to invalidate Controller state after restore.

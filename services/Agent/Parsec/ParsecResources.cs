@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Access to the resources embedded in the Agent assembly for the Parsec desktop automation.
@@ -14,11 +14,11 @@ namespace KamenRaider.Agent.Parsec;
 /// </remarks>
 public static class ParsecResources
 {
-    public const string LayoutJson = "KamenRaider.Agent.Parsec.Scripts.parsec-layout.json";
-    public const string TranslateJson = "KamenRaider.Agent.Parsec.Scripts.parsec-translate.json";
-    public const string LoginScript = "KamenRaider.Agent.Parsec.Scripts.parsec-login.ps1";
-    public const string CleanupScript = "KamenRaider.Agent.Parsec.Scripts.parsec-cleanup.ps1";
-    public const string Launcher = "KamenRaider.Agent.Parsec.Scripts.parsec-launch.vbs";
+    public const string LayoutJson = "KamanRaider.Agent.Parsec.Scripts.parsec-layout.json";
+    public const string TranslateJson = "KamanRaider.Agent.Parsec.Scripts.parsec-translate.json";
+    public const string LoginScript = "KamanRaider.Agent.Parsec.Scripts.parsec-login.ps1";
+    public const string CleanupScript = "KamanRaider.Agent.Parsec.Scripts.parsec-cleanup.ps1";
+    public const string Launcher = "KamanRaider.Agent.Parsec.Scripts.parsec-launch.vbs";
 
     private static readonly Assembly Owner = typeof(ParsecResources).Assembly;
 

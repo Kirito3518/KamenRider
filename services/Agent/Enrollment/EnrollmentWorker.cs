@@ -1,10 +1,10 @@
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
-using KamenRaider.Agent.Hardware;
-using KamenRaider.Agent.Identity;
+using KamanRaider.Agent.Hardware;
+using KamanRaider.Agent.Identity;
 using Microsoft.Extensions.Options;
-namespace KamenRaider.Agent.Enrollment;
+namespace KamanRaider.Agent.Enrollment;
 public sealed class EnrollmentWorker(IOptions<AgentOptions> options,ILogger<EnrollmentWorker> logger,HostHardwareCollector hardwareCollector):BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken) {

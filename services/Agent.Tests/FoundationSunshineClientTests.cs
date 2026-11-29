@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
-using KamenRaider.Contracts;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
+using KamanRaider.Agent.Sunshine;
 
 namespace Agent.Tests;
 

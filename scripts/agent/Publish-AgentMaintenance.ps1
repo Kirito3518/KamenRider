@@ -16,7 +16,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace KamenRaider.Publish {
+namespace KamanRaider.Publish {
     public static class NativeFileInfoV1 {
         [StructLayout(LayoutKind.Sequential)]
         private struct FileTime {

@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/session";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminShellSkeleton } from "@/components/loading";
 
-export const metadata = { title: "ผู้ดูแลระบบ | KamenRaiderPlay", robots: { index: false, follow: false } };
+export const metadata = { title: "ผู้ดูแลระบบ | KamanRaiderPlay", robots: { index: false, follow: false } };
 export const instant = false;
 async function ProtectedAdmin({ children }: { children: React.ReactNode }) {
   const { user } = await requireAdminSession();

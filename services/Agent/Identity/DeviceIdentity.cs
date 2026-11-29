@@ -5,7 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 
-namespace KamenRaider.Agent.Identity;
+namespace KamanRaider.Agent.Identity;
 
 public sealed class DeviceIdentity : IAgentRequestSigner, IDisposable
 {

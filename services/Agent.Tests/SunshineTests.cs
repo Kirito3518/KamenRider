@@ -1,6 +1,6 @@
 using System.Net;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 

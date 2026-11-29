@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KamenRaiderPlay | เช่าคอมออนไลน์",
+  title: "KamanRaiderPlay | เช่าคอมออนไลน์",
   description: "เช่าคอมพิวเตอร์ระยะไกล เล่นได้ทุกที่ในแบบของคุณ",
 };
 

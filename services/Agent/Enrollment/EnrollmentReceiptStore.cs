@@ -1,6 +1,6 @@
 using System.Text.Json;
-using KamenRaider.Contracts;
-namespace KamenRaider.Agent.Enrollment;
+using KamanRaider.Contracts;
+namespace KamanRaider.Agent.Enrollment;
 public record EnrollmentReceipt(string MachineId,string ApprovalStatus,string PublicKeyFingerprint,DateTimeOffset EnrolledAtUtc);
 public sealed class EnrollmentReceiptStore(string directory) {
  private string FilePath=>Path.Combine(directory,"enrollment-receipt.json");

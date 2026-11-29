@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 
 namespace KamenRaider.AgentMaintenance;
 

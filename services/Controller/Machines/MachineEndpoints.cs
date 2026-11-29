@@ -1,10 +1,10 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Security;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Security;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text;
-namespace KamenRaider.Controller.Machines;
+namespace KamanRaider.Controller.Machines;
 public static class MachineEndpoints
 {
     private static bool IsAdmin(HttpContext context) => !string.IsNullOrWhiteSpace(context.Request.Headers["X-Authenticated-Actor-Id"])

@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Runtime.Versioning;
 using System.Security.Authentication;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 internal sealed record AuthenticatedSunshineApiProbeResult(
     string Status,

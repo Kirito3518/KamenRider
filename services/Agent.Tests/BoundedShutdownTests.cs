@@ -1,4 +1,4 @@
-using KamenRaider.Agent.Power;
+using KamanRaider.Agent.Power;
 
 namespace Agent.Tests;
 

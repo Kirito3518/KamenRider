@@ -1,12 +1,12 @@
 # คู่มือคำสั่ง — เครื่องแม่ (Mother) `192.168.1.100`
 
 ไฟล์นี้ทำไว้ให้ **คัดลอกคำสั่งจากไฟล์นี้บนเครื่องนั้น** (ไม่ต้องคัดลอกจากแชท)
-repo อยู่ที่ `C:\Users\PC\Desktop\KamenRider`
+repo อยู่ที่ `C:\Users\PC\Desktop\KamanRider`
 
 เปิดไฟล์นี้บนเครื่องนั้นด้วยคำสั่ง:
 
 ```powershell
-notepad "$env:USERPROFILE\Desktop\KamenRider\docs\mother-setup-192.168.1.100.md"
+notepad "$env:USERPROFILE\Desktop\KamanRider\docs\mother-setup-192.168.1.100.md"
 ```
 
 > หมายเหตุ: ถ้าเพิ่ง `git pull` แล้วยังไม่เห็นไฟล์นี้ ให้รันคำสั่งในหัวข้อ 1 ก่อน
@@ -16,7 +16,7 @@ notepad "$env:USERPROFILE\Desktop\KamenRider\docs\mother-setup-192.168.1.100.md"
 ## 0) เปิด PowerShell ที่ repo
 
 ```powershell
-cd "$env:USERPROFILE\Desktop\KamenRider"
+cd "$env:USERPROFILE\Desktop\KamanRider"
 ```
 
 ถ้าต้องรันคำสั่ง firewall ให้เปิด PowerShell แบบ **Run as Administrator** ด้วย
@@ -198,7 +198,7 @@ console.log(db.prepare('SELECT email, role FROM user').all());
 ```
 
 ```powershell
-node "$env:TEMP\promote-admin.cjs" "$env:USERPROFILE\Desktop\KamenRider\data\auth.sqlite" "you@kamanriderplay.com"
+node "$env:TEMP\promote-admin.cjs" "$env:USERPROFILE\Desktop\KamanRider\data\auth.sqlite" "you@kamanriderplay.com"
 ```
 
 3. sign out / sign in ใหม่ แล้วเปิด:
@@ -221,7 +221,7 @@ http://192.168.1.100:3000/admin/settings/sunshine
 **ใช้สคริปต์อัตโนมัติ (แนะนำ):** ต้องมี token จาก Dashboard ก่อน (ข้อ 2) แล้วรันใน **elevated PowerShell**:
 
 ```powershell
-cd "$env:USERPROFILE\Desktop\KamenRider"
+cd "$env:USERPROFILE\Desktop\KamanRider"
 git pull
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\agent\dev\Setup-CloudflareTunnel.ps1 -Domain kamanriderplay.com -TunnelToken '<PASTE_TOKEN_HERE>' -RestartWeb
 ```
@@ -239,7 +239,7 @@ cloudflared --version
 ```
 
 2. สร้าง tunnel จาก Cloudflare Dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel**
-   → เลือก **Cloudflared** → ตั้งชื่อ เช่น `kamenraider` → คัดลอก **token**
+   → เลือก **Cloudflared** → ตั้งชื่อ เช่น `kamanraider` → คัดลอก **token**
 
 3. ติดตั้งเป็น Windows service (Run as Administrator):
 
@@ -264,7 +264,7 @@ Get-Service cloudflared
 6. ตั้งค่าแอปให้ใช้ domain (แก้ `kamanriderplay.com` เป็นโดเมนจริง):
 
 ```powershell
-cd "$env:USERPROFILE\Desktop\KamenRider"
+cd "$env:USERPROFILE\Desktop\KamanRider"
 git pull
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\agent\dev\Configure-MotherLan.ps1 -LanIp 192.168.1.100 -WebHttpsOrigin https://kamanriderplay.com -Force -Start
 ```
@@ -286,7 +286,7 @@ Import-Certificate -FilePath 'C:\path\to\controller-root.cer' -CertStoreLocation
 ไฟล์ cert อยู่ที่เครื่องแม่:
 
 ```text
-C:\Users\PC\Desktop\KamenRider\C:\ProgramData\KamenRaider\mother\controller-root.cer
+C:\Users\PC\Desktop\KamanRider\C:\ProgramData\KamenRaider\mother\controller-root.cer
 ```
 
 - ใช้คำสั่งติดตั้ง Agent จาก `https://kamanriderplay.com/admin/machines` ไปรันบนเครื่องลูก (elevated)
@@ -335,7 +335,7 @@ Import-Certificate -FilePath 'C:\path\to\controller-root.cer' -CertStoreLocation
 ไฟล์ cert อยู่ที่เครื่องแม่:
 
 ```text
-C:\Users\PC\Desktop\KamenRider\C:\ProgramData\KamenRaider\mother\controller-root.cer
+C:\Users\PC\Desktop\KamanRider\C:\ProgramData\KamenRaider\mother\controller-root.cer
 ```
 
 แล้วใช้คำสั่งติดตั้ง Agent ที่สร้างจากหน้า `/admin/machines` ไปรันบนเครื่องลูก (elevated)
@@ -372,7 +372,7 @@ Get-Content .\C:\ProgramData\KamenRaider\mother\web-dev.log -Tail 50
 3. สตาร์ท web เองแบบเห็น error ชัด ๆ:
 
 ```powershell
-cd "$env:USERPROFILE\Desktop\KamenRider"
+cd "$env:USERPROFILE\Desktop\KamanRider"
 pnpm dev
 ```
 

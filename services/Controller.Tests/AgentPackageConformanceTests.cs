@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Controller.Tests.Fixtures;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 
 namespace Controller.Tests;
 
@@ -17,7 +17,7 @@ public sealed class AgentPackageConformanceTests
     private static readonly Lazy<string> Cli = new(BuildCli);
     private delegate void InspectDeflate(ReadOnlySpan<byte> data, int expectedLength);
     private static readonly Lazy<InspectDeflate> Inspector = new(() =>
-        typeof(PackageVerifier).Assembly.GetType("KamenRaider.AgentPackage.DeflateInspector", throwOnError: true)!
+        typeof(PackageVerifier).Assembly.GetType("KamanRaider.AgentPackage.DeflateInspector", throwOnError: true)!
             .GetMethod("Verify", BindingFlags.NonPublic | BindingFlags.Static)!.CreateDelegate<InspectDeflate>());
 
     [Theory]
@@ -1272,7 +1272,7 @@ public sealed class AgentPackageConformanceTests
 
     private static object? Invoke(string method, params object[] args)
     {
-        var type = Type.GetType("KamenRaider.AgentPackage.PackageVerifier, AgentPackage");
+        var type = Type.GetType("KamanRaider.AgentPackage.PackageVerifier, AgentPackage");
         Assert.NotNull(type);
         try { return type.GetMethod(method, BindingFlags.Public | BindingFlags.Static)!.Invoke(null, args); }
         catch (TargetInvocationException e) when (e.InnerException is not null) { throw e.InnerException; }

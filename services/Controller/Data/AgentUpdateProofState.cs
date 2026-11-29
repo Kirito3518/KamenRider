@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
-using KamenRaider.Controller.Security;
+using KamanRaider.Controller.Security;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 public sealed partial class ControllerDatabase
 {

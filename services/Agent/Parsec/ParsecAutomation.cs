@@ -1,6 +1,6 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Runs one PowerShell script in the signed-in user's desktop, the way LordX3d agent-parsec's

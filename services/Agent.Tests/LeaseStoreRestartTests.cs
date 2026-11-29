@@ -1,4 +1,4 @@
-using KamenRaider.Agent.Leases;
+using KamanRaider.Agent.Leases;
 
 namespace Agent.Tests;
 

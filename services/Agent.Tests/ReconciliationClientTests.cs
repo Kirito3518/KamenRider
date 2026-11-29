@@ -1,8 +1,8 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Agent.Startup;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Agent.Startup;
 namespace Agent.Tests;
 public class ReconciliationClientTests {
  sealed class Handler(DeviceIdentity identity):HttpMessageHandler {

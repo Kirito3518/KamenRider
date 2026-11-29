@@ -1,7 +1,7 @@
-using KamenRaider.Agent.Identity;
+using KamanRaider.Agent.Identity;
 using Microsoft.Extensions.Options;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>
 /// Hosted worker that waits for a successful sync response reporting the fleet Sunshine management

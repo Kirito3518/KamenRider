@@ -1,4 +1,4 @@
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 public enum AgentReleaseUnavailableKind
 {

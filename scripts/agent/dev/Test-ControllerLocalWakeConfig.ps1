@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $sourceLauncher = Join-Path $repo 'scripts\agent\dev\Run-Controller-Local.ps1'
-$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('KamenRaider-ControllerWakeConfig-' + [guid]::NewGuid().ToString('N'))
+$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('KamanRaider-ControllerWakeConfig-' + [guid]::NewGuid().ToString('N'))
 $tempBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
 $resolvedTempRoot = [IO.Path]::GetFullPath($tempRoot)
 if (-not $resolvedTempRoot.StartsWith($tempBase, [StringComparison]::OrdinalIgnoreCase)) {

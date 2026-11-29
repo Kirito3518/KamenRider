@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Enrollment;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Security;
+using KamanRaider.Agent.Enrollment;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Security;
 
 namespace Agent.Tests;
 

@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>
 /// Carries the fleet-wide Sunshine credential revision from a successful sync response to the hosted

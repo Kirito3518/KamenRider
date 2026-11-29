@@ -1,7 +1,7 @@
-using KamenRaider.Agent.Leases;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Startup;
+namespace KamanRaider.Agent.Startup;
 
 public sealed class LeaseEnforcerReconciledLeaseImporter(LeaseEnforcer enforcer) : IReconciledLeaseImporter
 {

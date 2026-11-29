@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 public sealed partial class ControllerDatabase {
     private string AddCommand(SqliteTransaction tx,LeaseRow lease,string type,long revision,string boot,long validUntil,object payload) {
         var commandId=Guid.NewGuid().ToString("N");

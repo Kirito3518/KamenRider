@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace KamenRaider.Controller.RemoteDesktop;
+namespace KamanRaider.Controller.RemoteDesktop;
 
 internal sealed class ReadOnlyVncProtocol
 {

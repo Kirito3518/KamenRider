@@ -1,9 +1,9 @@
 using System.Text.Json;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Agent.Sync;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sync;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 

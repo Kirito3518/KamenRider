@@ -146,8 +146,8 @@ pnpm build
 ในฐานข้อมูล:
 ```powershell
 # Controller
-& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamenraiderplay\data\controller.sqlite?mode=ro',uri=True);print(c.execute('pragma user_version').fetchone()[0]);print([r[1] for r in c.execute('pragma table_info(leases)')])"
+& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamanraiderplay\data\controller.sqlite?mode=ro',uri=True);print(c.execute('pragma user_version').fetchone()[0]);print([r[1] for r in c.execute('pragma table_info(leases)')])"
 
 # Auth DB: ตาราง/ยอดเงิน/รายการชำระ
-& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamenraiderplay\data\auth.sqlite?mode=ro',uri=True);print(c.execute('select id,balanceSatang from user limit 10').fetchall());print(c.execute('select status,amount_satang,refunded_satang from rental_payments order by rowid desc limit 10').fetchall())"
+& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamanraiderplay\data\auth.sqlite?mode=ro',uri=True);print(c.execute('select id,balanceSatang from user limit 10').fetchall());print(c.execute('select status,amount_satang,refunded_satang from rental_payments order by rowid desc limit 10').fetchall())"
 ```

@@ -1,8 +1,8 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Security;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Security;
 using Microsoft.Data.Sqlite;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 /// <summary>
 /// Single fleet-wide Sunshine management credential. The password is stored only as an

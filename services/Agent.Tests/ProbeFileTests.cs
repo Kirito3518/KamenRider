@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
-using KamenRaider.Agent.Probe;
+using KamanRaider.Agent.Probe;
 
-namespace KamenRaider.Agent.Tests;
+namespace KamanRaider.Agent.Tests;
 
 public sealed class ProbeFileTests
 {

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-namespace KamenRaider.Controller.Network;
+namespace KamanRaider.Controller.Network;
 public interface IWakeSender {Task SendAsync(string macAddress,string broadcastAddress,CancellationToken ct);}
 public sealed class WakeService(string interfaceAddress):IWakeSender {
  public static byte[] MagicPacket(string macAddress) {

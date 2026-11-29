@@ -1,8 +1,8 @@
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
-namespace KamenRaider.Agent.Sync;
-public sealed class LeaseCommandDispatcher(LeaseEnforcer enforcer,KamenRaider.Agent.Sunshine.ISunshinePairingSession? pairing=null,KamenRaider.Agent.Preparation.IMachinePreparation? machinePreparation=null,ISunshineAdmin? sunshineAdmin=null,TimeProvider? time=null,KamenRaider.Agent.Parsec.ParsecManager? parsec=null) {
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
+namespace KamanRaider.Agent.Sync;
+public sealed class LeaseCommandDispatcher(LeaseEnforcer enforcer,KamanRaider.Agent.Sunshine.ISunshinePairingSession? pairing=null,KamanRaider.Agent.Preparation.IMachinePreparation? machinePreparation=null,ISunshineAdmin? sunshineAdmin=null,TimeProvider? time=null,KamanRaider.Agent.Parsec.ParsecManager? parsec=null) {
  public Task<PairingOffer?> GetPairingOfferAsync(CancellationToken ct)=>enforcer.CanStream&&pairing is not null?pairing.CreateOfferAsync(ct):Task.FromResult<PairingOffer?>(null);
  private CommandResult[] pending=[];
  public CommandResult[] PendingResults=>pending.ToArray();
@@ -51,7 +51,7 @@ public sealed class LeaseCommandDispatcher(LeaseEnforcer enforcer,KamenRaider.Ag
  private async Task<CommandResult> ExecuteParsecAsync(CommandEnvelope command,CancellationToken ct){
   var rejected=new CommandResult(command.CommandId,"failed",command.LeaseRevision,"ParsecUnavailable");
   if(parsec is null||command.Type!="ParsecConnect"||!enforcer.IsCurrentLeaseCommand(command))return rejected;
-  string attemptId,deadlineRaw;KamenRaider.Contracts.ParsecSealedSecret secret;
+  string attemptId,deadlineRaw;KamanRaider.Contracts.ParsecSealedSecret secret;
   try{
    attemptId=command.Payload.GetProperty("attemptId").GetString()??"";
    deadlineRaw=command.Payload.GetProperty("deadlineAtUtc").GetString()??"";

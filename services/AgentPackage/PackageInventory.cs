@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace KamenRaider.AgentPackage;
+namespace KamanRaider.AgentPackage;
 
 public sealed record PackageNode(string Path, bool IsDirectory, long Length, string? Sha256);
 

@@ -1,4 +1,4 @@
-using KamenRaider.Controller.Data;
+using KamanRaider.Controller.Data;
 using Microsoft.Data.Sqlite;
 
 namespace Controller.Tests;
@@ -64,7 +64,7 @@ public sealed class LeaseCompletionMigrationTests
         })
         {
             using var resource = typeof(ControllerDatabase).Assembly
-                .GetManifestResourceStream($"KamenRaider.Controller.Data.Migrations.{name}")!;
+                .GetManifestResourceStream($"KamanRaider.Controller.Data.Migrations.{name}")!;
             using var reader = new StreamReader(resource);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;

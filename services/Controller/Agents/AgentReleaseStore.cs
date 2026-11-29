@@ -1,11 +1,11 @@
-using KamenRaider.Contracts;
-using KamenRaider.AgentPackage;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.AgentPackage;
+using KamanRaider.Controller.Data;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-namespace KamenRaider.Controller.Agents;
+namespace KamanRaider.Controller.Agents;
 
 public sealed class AgentReleaseValidationException(string message, Exception? inner = null) : Exception(message, inner);
 public sealed class AgentReleaseTooLargeException(string message) : Exception(message);

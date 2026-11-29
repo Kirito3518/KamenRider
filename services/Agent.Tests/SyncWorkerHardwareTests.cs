@@ -3,13 +3,13 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Startup;
-using KamenRaider.Agent.Sync;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Agent.Sync;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 
@@ -106,7 +106,7 @@ public class SyncWorkerHardwareTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    private sealed class Cleanup : KamenRaider.Agent.Sunshine.IStreamCleanup
+    private sealed class Cleanup : KamanRaider.Agent.Sunshine.IStreamCleanup
     {
         public Task<bool> ClearAsync(CancellationToken ct) => Task.FromResult(true);
     }

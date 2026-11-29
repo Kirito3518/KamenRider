@@ -56,7 +56,7 @@ function Initialize-ServiceManagerNativeType {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
  public static class NativeServiceManagerV2 {
   [DllImport("advapi32.dll", EntryPoint="OpenSCManagerW", CharSet=CharSet.Unicode, SetLastError=true)]
   private static extern IntPtr OpenSCManager(string machineName,string databaseName,uint desiredAccess);
@@ -632,7 +632,7 @@ function Get-InstallFileLinkCount {
 using System;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
  [StructLayout(LayoutKind.Sequential)] public struct FileInfo {
   public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation, Access, Write;
   public uint Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
@@ -858,7 +858,7 @@ function Initialize-PrivateFileAclNativeType {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
  public static class NativePrivateFileAclV1 {
   [DllImport("advapi32.dll", EntryPoint="SetNamedSecurityInfoW", CharSet=CharSet.Unicode, ExactSpelling=true)]
   private static extern UInt32 SetNamedSecurityInfo(String name, UInt32 objectType, UInt32 securityInfo, IntPtr owner, IntPtr group, IntPtr dacl, IntPtr sacl);
@@ -1019,7 +1019,7 @@ function Initialize-PrivateDirectoryNativeType {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
  public static class NativeDirectories {
   [StructLayout(LayoutKind.Sequential)] private struct SecurityAttributes {
    public int Length; public IntPtr SecurityDescriptor; [MarshalAs(UnmanagedType.Bool)] public bool InheritHandle;
@@ -1077,7 +1077,7 @@ function Publish-PrivateConfiguration {
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
  public static class NativeFiles {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
   [return: MarshalAs(UnmanagedType.Bool)]

@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
-using KamenRaider.Agent.Leases;
+using KamanRaider.Contracts;
+using KamanRaider.Agent.Leases;
 
-namespace KamenRaider.Agent.Preparation;
+namespace KamanRaider.Agent.Preparation;
 
 // Implementations must be idempotent for command retries and return true only after
 // the machine has completed the preparation required before lease activation.

@@ -1,6 +1,6 @@
 # Admin console
 
-`/admin` uses the installed `@shadcn-space/sidebar-01` layout, adapted for KamenRaiderPlay with a responsive, collapsible sidebar, active navigation, light/dark theme switch and account dropdown. `/admin` redirects to `/admin/overview`.
+`/admin` uses the installed `@shadcn-space/sidebar-01` layout, adapted for KamanRaiderPlay with a responsive, collapsible sidebar, active navigation, light/dark theme switch and account dropdown. `/admin` redirects to `/admin/overview`.
 
 Every admin page shares the `/admin/users` proportions: a full-width page column with 16px gaps, a compact icon + `text-xl` header, 4-up flat stat cards and `rounded-2xl` border card surfaces (shared in `src/components/admin/admin-page.tsx`). Page-specific controls stay in each page header's action area.
 

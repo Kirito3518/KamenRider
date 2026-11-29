@@ -1,5 +1,5 @@
-using KamenRaider.Contracts;
-namespace KamenRaider.Agent.Startup;
+using KamanRaider.Contracts;
+namespace KamanRaider.Agent.Startup;
 // Hardware evidence adapters are not yet qualified; never assert proof in production.
 public sealed class UnavailableBootEnvironment:IBootEnvironment {
  public Task<BootEvidenceStatus> VerifyRestorationAsync(ReconciliationChallenge challenge,CancellationToken ct)=>Task.FromResult(BootEvidenceStatus.Unavailable);

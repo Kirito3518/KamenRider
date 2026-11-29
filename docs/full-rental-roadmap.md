@@ -1,4 +1,4 @@
-# แผนระบบเช่าคอม KamenRaiderPlay ฉบับเต็ม
+# แผนระบบเช่าคอม KamanRaiderPlay ฉบับเต็ม
 
 สถานะเอกสาร: roadmap รวมของระบบเว็บ, Controller, Agent และช่องทางดูแลเครื่อง  
 อัปเดต: 2026-11-09
@@ -118,7 +118,7 @@ VNC/noVNC เป็นความสามารถของระบบฉบ�
 
 ### 8. VNC/noVNC สำหรับแอดมิน — gateway/viewer เสร็จบางส่วน; ยังไม่พร้อมใช้กับเครื่องจริง
 
-- ผู้ใช้เลือก TightVNC 2.8.90 สำหรับเครื่องลูก; ติดตั้งจาก upstream แยกขณะติดตั้ง ไม่ bundle MSI เข้า KamenRaider package; ใช้เฉพาะ Server component, ปิด firewall exception ที่ MSI เพิ่มเอง, ตั้ง VNC auth และ port 5900, และจำกัด firewall ให้ Controller เข้าถึงได้เท่านั้น. GPL edition ใช้ RFB VNC auth ที่รหัสผ่านมีผล 8 ตัวอักษรและไม่มี session encryption ดังนั้น hop VNC ต้องอยู่บน LAN ที่เชื่อถือได้; ห้ามทำ port forwarding ออกอินเทอร์เน็ต. ดู [TightVNC 2.8.90 download](https://www.tightvnc.com/download/index.php), [MSI deployment guide](https://www.tightvnc.com/doc/win/TightVNC_2.7_for_Windows_Installing_from_MSI_Packages.pdf), [security FAQ](https://www.tightvnc.com/faq.php) และ [license terms](https://www.tightvnc.com/licensing.php)
+- ผู้ใช้เลือก TightVNC 2.8.90 สำหรับเครื่องลูก; ติดตั้งจาก upstream แยกขณะติดตั้ง ไม่ bundle MSI เข้า KamanRaider package; ใช้เฉพาะ Server component, ปิด firewall exception ที่ MSI เพิ่มเอง, ตั้ง VNC auth และ port 5900, และจำกัด firewall ให้ Controller เข้าถึงได้เท่านั้น. GPL edition ใช้ RFB VNC auth ที่รหัสผ่านมีผล 8 ตัวอักษรและไม่มี session encryption ดังนั้น hop VNC ต้องอยู่บน LAN ที่เชื่อถือได้; ห้ามทำ port forwarding ออกอินเทอร์เน็ต. ดู [TightVNC 2.8.90 download](https://www.tightvnc.com/download/index.php), [MSI deployment guide](https://www.tightvnc.com/doc/win/TightVNC_2.7_for_Windows_Installing_from_MSI_Packages.pdf), [security FAQ](https://www.tightvnc.com/faq.php) และ [license terms](https://www.tightvnc.com/licensing.php)
 - API คำสั่งติดตั้ง Agent ส่ง IP ต้นทาง VNC แบบ IPv4 ส่วนตัว RFC1918 ที่แน่นอนไปกับ bootstrap; ถ้า Controller URL เป็น DNS name หรือ localhost ให้ตั้ง `AGENT_VNC_ALLOWED_SOURCE_IP` เป็น LAN IPv4 ที่เครื่องลูกเห็นเป็นต้นทาง (localhost ห้ามเดาเป็น 127.0.0.1 เพราะ gateway เชื่อมไปยัง IP LAN ที่แอดมินยืนยัน)
 - มี noVNC core แบบ vendored, ปุ่ม viewer ในหน้าเครื่องแอดมิน และ API ที่ตรวจ session/admin และ same-origin
 - แอดมินเห็น IP ที่ Agent รายงานและบันทึก IP เป้าหมาย VNC ที่ตรวจสอบกับเครื่องจริง; Controller ใช้ IP ที่แอดมินบันทึกไว้ ไม่ใช้ค่าที่ Agent เปลี่ยนใน heartbeat และปฏิเสธ IP ที่ไม่ใช่ private LAN. ปุ่มตรวจเป้าหมายทดสอบ RFB บน IP เอกชนที่ระบุและ TCP 5900 เท่านั้น จำกัดเวลา 3 วินาที และปิดก่อนส่งรหัสผ่าน
@@ -256,7 +256,7 @@ The default-closed Sunshine installer transaction is implemented and verified in
 
 ### Task 25: Fix live Stream Guard block-rule verification (2026-11-08)
 
-- The first same-host install reached Windows Firewall publication, then failed because the verifier required explicit `OverrideBlockRules=False` on a plain Block rule. Firewall events 2097/2052 and a post-failure read-only inventory confirm the rule was created then removed during rollback; no KamenRaider service or install directory remains and Sunshine was restored to its prior Running/Automatic configuration.
+- The first same-host install reached Windows Firewall publication, then failed because the verifier required explicit `OverrideBlockRules=False` on a plain Block rule. Firewall events 2097/2052 and a post-failure read-only inventory confirm the rule was created then removed during rollback; no KamanRaider service or install directory remains and Sunshine was restored to its prior Running/Automatic configuration.
 - A TDD null-property fixture reproduced the exact line 353 failure. The verifier now accepts null or False for the inapplicable property and rejects True; it retains the exact enabled inbound Block, all-profile, Sunshine-program and filter checks.
 - Windows PowerShell 5.1 and PowerShell 7.6.9 passed 55 mocked setup/rollback cases. Windows PowerShell 5.1 `Test-AgentPackageBuild.ps1` passed. The published local package was rebuilt from clean source commit `656becd` as Agent version `1.0.0+g656becdb146c`; SHA-256 and contained verifier hash match their records/source.
 - The installer has not been retried. Rental readiness remains NOT READY; hardware acceptance remains NOT TESTED. No live Apply or Restore Rx operation was performed by this fix.

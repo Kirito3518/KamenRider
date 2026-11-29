@@ -1,6 +1,6 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Hardware;
+namespace KamanRaider.Agent.Hardware;
 
 /// <summary>
 /// Builds the bounded hardware profile reported to the Controller for display and initial naming.

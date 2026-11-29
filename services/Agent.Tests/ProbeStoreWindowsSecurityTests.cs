@@ -1,9 +1,9 @@
 using System.Security.Principal;
 using System.Security.Cryptography;
 using System.Runtime.Versioning;
-using KamenRaider.Agent.Probe;
+using KamanRaider.Agent.Probe;
 
-namespace KamenRaider.Agent.Tests;
+namespace KamanRaider.Agent.Tests;
 
 [SupportedOSPlatform("windows")]
 public sealed class ProbeStoreWindowsSecurityTests
@@ -72,7 +72,7 @@ public sealed class ProbeStoreWindowsSecurityTests
                     CancellationToken.None);
             });
             Assert.IsType<IOException>(failure);
-            Assert.False(Directory.Exists(Path.Combine(directory, "KamenRaiderProbe")));
+            Assert.False(Directory.Exists(Path.Combine(directory, "kamenraiderprobe")));
         }
         finally
         {

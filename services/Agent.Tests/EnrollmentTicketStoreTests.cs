@@ -1,4 +1,4 @@
-using KamenRaider.Agent.Enrollment;
+using KamanRaider.Agent.Enrollment;
 
 namespace Agent.Tests;
 

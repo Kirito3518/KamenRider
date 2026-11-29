@@ -1,8 +1,8 @@
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 internal static class ProbeStorePath
 {
-    private const string ManagedDirectoryName = "KamenRaiderProbe";
+    private const string ManagedDirectoryName = "kamenraiderprobe";
     private const string MarkerFileName = "restore-test.bin";
 
     internal static string BuildManagedFilePath(string parent, string machineId)

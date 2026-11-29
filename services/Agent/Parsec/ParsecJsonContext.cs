@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// Source-generated JSON metadata for the Parsec flow.

@@ -1,7 +1,7 @@
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Machines;
-using KamenRaider.Controller.Security;
-using KamenRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Machines;
+using KamanRaider.Controller.Security;
+using KamanRaider.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
@@ -9,7 +9,7 @@ using Microsoft.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
-namespace KamenRaider.Controller.Agents;
+namespace KamanRaider.Controller.Agents;
 
 public static class AgentReleaseEndpoints
 {

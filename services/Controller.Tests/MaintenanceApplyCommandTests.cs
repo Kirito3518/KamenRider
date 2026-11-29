@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using KamenRaider.AgentMaintenance;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 using Controller.Tests.Fixtures;
 
 namespace Controller.Tests;

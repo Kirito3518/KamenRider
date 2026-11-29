@@ -1,5 +1,5 @@
 using System.Runtime.Versioning;
-using KamenRaider.Agent.Hardware;
+using KamanRaider.Agent.Hardware;
 
 namespace Agent.Tests;
 

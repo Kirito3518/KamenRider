@@ -2,7 +2,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using KamenRaider.AgentMaintenance;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
 namespace Controller.Tests;
 

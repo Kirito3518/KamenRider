@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const directory = mkdtempSync(join(tmpdir(), "kamen-auth-test-"));
+const directory = mkdtempSync(join(tmpdir(), "kaman-auth-test-"));
 const base = "http://localhost:3001";
 const database = join(directory, "auth.sqlite");
 const env = { ...process.env, BETTER_AUTH_URL: base, BETTER_AUTH_SECRET: randomBytes(48).toString("base64url"), AUTH_DATABASE_PATH: database, TEST_AUTH_DB: database, TEST_AUTH_URL: base };

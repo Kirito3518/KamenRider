@@ -1,10 +1,10 @@
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
-using KamenRaider.Agent;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

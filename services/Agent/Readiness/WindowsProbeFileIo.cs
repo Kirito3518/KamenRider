@@ -1,6 +1,6 @@
 using System.Runtime.Versioning;
 
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 [SupportedOSPlatform("windows")]
 internal static class WindowsProbeFileIo

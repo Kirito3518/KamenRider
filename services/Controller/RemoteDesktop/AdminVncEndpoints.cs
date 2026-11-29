@@ -1,9 +1,9 @@
 using System.Net.Sockets;
 using System.Net.WebSockets;
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
 
-namespace KamenRaider.Controller.RemoteDesktop;
+namespace KamanRaider.Controller.RemoteDesktop;
 
 public sealed record AdminVncTargetProbeRequest(string MachineId, string TargetAddress);
 

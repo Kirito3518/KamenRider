@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Agents;
-using KamenRaider.Controller.Machines;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Agents;
+using KamanRaider.Controller.Machines;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;

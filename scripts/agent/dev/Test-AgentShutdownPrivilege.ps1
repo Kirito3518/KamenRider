@@ -59,7 +59,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public sealed class KamenRaiderAgentShutdownPrivilegeResult
+public sealed class KamanRaiderAgentShutdownPrivilegeResult
 {
     public string Status { get; set; }
     public bool Success { get; set; }
@@ -69,7 +69,7 @@ public sealed class KamenRaiderAgentShutdownPrivilegeResult
     public string ProcessImagePath { get; set; }
 }
 
-public static class KamenRaiderAgentShutdownPrivilegeProbe
+public static class KamanRaiderAgentShutdownPrivilegeProbe
 {
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private const uint TokenQuery = 0x0008;
@@ -121,7 +121,7 @@ public static class KamenRaiderAgentShutdownPrivilegeProbe
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool LookupPrivilegeName(string systemName, ref Luid luid, StringBuilder name, ref uint nameLength);
 
-    public static KamenRaiderAgentShutdownPrivilegeResult Inspect(uint processId)
+    public static KamanRaiderAgentShutdownPrivilegeResult Inspect(uint processId)
     {
         IntPtr processHandle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
         if (processHandle == IntPtr.Zero)
@@ -156,10 +156,10 @@ public static class KamenRaiderAgentShutdownPrivilegeProbe
                     int headerSize = Marshal.SizeOf(typeof(TokenPrivilegesHeader));
                     int entrySize = Marshal.SizeOf(typeof(LuidAndAttributes));
                     if (returnedLength < (uint)headerSize || returnedLength > requiredLength)
-                        return new KamenRaiderAgentShutdownPrivilegeResult { Status = "Unavailable", ErrorType = "InvalidTokenInformation" };
+                        return new KamanRaiderAgentShutdownPrivilegeResult { Status = "Unavailable", ErrorType = "InvalidTokenInformation" };
                     uint count = unchecked((uint)Marshal.ReadInt32(buffer));
                     if (count > (returnedLength - (uint)headerSize) / (uint)entrySize)
-                        return new KamenRaiderAgentShutdownPrivilegeResult { Status = "Unavailable", ErrorType = "InvalidTokenInformation" };
+                        return new KamanRaiderAgentShutdownPrivilegeResult { Status = "Unavailable", ErrorType = "InvalidTokenInformation" };
 
                     bool present = false;
                     bool enabled = false;
@@ -186,7 +186,7 @@ public static class KamenRaiderAgentShutdownPrivilegeProbe
                         }
                     }
 
-                    return new KamenRaiderAgentShutdownPrivilegeResult
+                    return new KamanRaiderAgentShutdownPrivilegeResult
                     {
                         Status = "Inspected",
                         Success = true,
@@ -211,9 +211,9 @@ public static class KamenRaiderAgentShutdownPrivilegeProbe
         }
     }
 
-    private static KamenRaiderAgentShutdownPrivilegeResult Failure(int errorCode)
+    private static KamanRaiderAgentShutdownPrivilegeResult Failure(int errorCode)
     {
-        return new KamenRaiderAgentShutdownPrivilegeResult
+        return new KamanRaiderAgentShutdownPrivilegeResult
         {
             Status = errorCode == ErrorAccessDenied ? "AccessDenied" : "Unavailable",
             ErrorType = "Win32Exception"
@@ -224,7 +224,7 @@ public static class KamenRaiderAgentShutdownPrivilegeProbe
     Add-Type -TypeDefinition $nativeSource -Language CSharp
 }
 
-$tokenResult = [KamenRaiderAgentShutdownPrivilegeProbe]::Inspect([uint32]$service.ProcessId)
+$tokenResult = [KamanRaiderAgentShutdownPrivilegeProbe]::Inspect([uint32]$service.ProcessId)
 try {
     $currentService = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
 } catch {

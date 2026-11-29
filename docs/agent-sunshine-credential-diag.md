@@ -7,7 +7,7 @@
 | ค่า | ความหมาย | ค่าล่าสุด |
 |---|---|---|
 | `Revision N` บนการ์ดเครื่อง | **lease revision** (เพิ่มเมื่อต่อเวลา) | lease ใหม่ = 1 |
-| Fleet Sunshine credential revision | รหัส Sunshine ที่แอดมินตั้งใน `/admin/settings/sunshine` | **3** (`kamenrider`) |
+| Fleet Sunshine credential revision | รหัส Sunshine ที่แอดมินตั้งใน `/admin/settings/sunshine` | **3** (`kamanrider`) |
 | `appliedSunshineCredentialRevision` | Agent ดึง fleet credential ไปเก็บ/ใช้แล้วหรือยัง | **0** (ยังไม่ดึง) |
 
 ตัวเลข 2/3 ที่เห็นจึงอาจเป็น lease revision กับ credential revision คนละตัว — ไม่ใช่ค่าเดียวกัน
@@ -111,6 +111,6 @@ Get-Service 'KamenRaider Agent','KamenRaider Stream Guard','SunshineService' |
 ## หลัง applied revision = 3
 
 1. SunshineService ต้อง Running (Guard เปิดให้เพราะ lease active)
-2. ตั้ง Sunshine credential ให้ตรงกับ fleet (`kamenrider` / รหัสที่ตั้ง) — ดู `docs/sunshine-password-reset.md`
+2. ตั้ง Sunshine credential ให้ตรงกับ fleet (`kamanrider` / รหัสที่ตั้ง) — ดู `docs/sunshine-password-reset.md`
 3. เปิด Moonlight → `192.168.1.25:47989` → ให้ขึ้น PIN
 4. `/my-machines` → กดปุ่ม **Moonlight** → คัดลอกที่อยู่ด้านบน → กรอก PIN จาก Moonlight → **ยืนยัน PIN**

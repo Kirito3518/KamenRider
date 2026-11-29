@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 // Release bytes are immutable, so a verified SQLite snapshot defines the exact artifact set.
 internal static class ControllerReleaseArtifacts

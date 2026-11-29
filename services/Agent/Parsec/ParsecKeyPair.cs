@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Parsec;
+namespace KamanRaider.Agent.Parsec;
 
 /// <summary>
 /// The process/boot-only RSA-2048 key that opens renter-supplied Parsec credentials.

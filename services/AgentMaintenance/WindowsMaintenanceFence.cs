@@ -671,7 +671,7 @@ $ErrorActionPreference = 'Stop'
 $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | ForEach-Object {
     [pscustomobject]@{ name = [string]$_.Name; enabled = ([string]$_.Enabled -eq 'True'); allowLocalFirewallRules = ([string]$_.AllowLocalFirewallRules -eq 'True') }
 })
-$rules = @(Get-NetFirewallRule -PolicyStore ActiveStore -Name 'KamenRaider Maintenance Fence - Sunshine' -ErrorAction SilentlyContinue)
+$rules = @(Get-NetFirewallRule -PolicyStore ActiveStore -Name 'KamanRaider Maintenance Fence - Sunshine' -ErrorAction SilentlyContinue)
 $activeRules = @(foreach ($rule in $rules) {
     $app = @(Get-NetFirewallApplicationFilter -AssociatedNetFirewallRule $rule -ErrorAction Stop)
     $service = @(Get-NetFirewallServiceFilter -AssociatedNetFirewallRule $rule -ErrorAction Stop)
@@ -759,7 +759,7 @@ $activeRules = @(foreach ($rule in $rules) {
 [SupportedOSPlatform("windows")]
 public sealed class WindowsFirewallMaintenanceFence : IWindowsMaintenanceFirewallFence
 {
-    public const string RuleName = "KamenRaider Maintenance Fence - Sunshine";
+    public const string RuleName = "KamanRaider Maintenance Fence - Sunshine";
     private const int AllProfiles = 0x7fffffff;
     private const int Inbound = 1;
     private const int Block = 0;
@@ -791,7 +791,7 @@ public sealed class WindowsFirewallMaintenanceFence : IWindowsMaintenanceFirewal
                 try
                 {
                     rule.Name = RuleName;
-                    rule.Description = "Independent KamenRaider updater maintenance fence.";
+                    rule.Description = "Independent KamanRaider updater maintenance fence.";
                     rule.ApplicationName = executable;
                     rule.ServiceName = "";
                     rule.Protocol = AnyProtocol;

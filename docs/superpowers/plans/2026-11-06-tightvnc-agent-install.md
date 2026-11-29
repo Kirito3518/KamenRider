@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Do not bundle the GPL TightVNC MSI in the KamenRaider package; download it separately from the official TightVNC HTTPS URL.
+- Do not bundle the GPL TightVNC MSI in the KamanRaider package; download it separately from the official TightVNC HTTPS URL.
 - Install only `ADDLOCAL=Server`, register it as a Windows service, set RFB port 5900, disable HTTP viewer, block remote input, and disable MSI-created firewall exceptions.
 - Create an inbound TCP 5900 rule restricted to one validated Controller IPv4 address on the Private profile.
 - Support localhost/loopback only for same-machine development; require an explicit private Controller IPv4 address for hostname-based production URLs.
@@ -76,7 +76,7 @@
 - [x] Add tests that the Agent plan exposes only VNC setup intent and source IP, never a password, that pending enrollment skips VNC, and that plan mode does not mutate VNC/service/firewall state.
 - [x] Run the focused installer plan test and observe failure.
 - [x] Integrate VNC setup after Agent enrollment; allow a repair run to complete a missing VNC install without replacing a valid existing installation or credential.
-- [x] Ensure rollback/failed installation removes only KamenRaider-owned staging and firewall state created by that invocation; never remove a pre-existing TightVNC product.
+- [x] Ensure rollback/failed installation removes only KamanRaider-owned staging and firewall state created by that invocation; never remove a pre-existing TightVNC product.
 - [x] Preserve the secure transform if MSI rollback fails, and distinguish a missing VNC service from a stopped or still-running service in repair warnings.
 - [x] Run focused PowerShell installer tests under both PowerShell versions.
 - [x] Commit as `feat(agent): install protected read-only vnc access` (`a10b8f0`).

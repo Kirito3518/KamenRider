@@ -23,7 +23,7 @@ Commands for the Controller SQLite database (`controller.sqlite`) and the web au
 
 | Environment | Controller DB | Auth DB |
 | --- | --- | --- |
-| Dev workstation | `C:\Users\User\Documents\kamenraiderplay\data\controller.sqlite` | `…\data\auth.sqlite` |
+| Dev workstation | `C:\Users\User\Documents\kamanraiderplay\data\controller.sqlite` | `…\data\auth.sqlite` |
 | Mother (production test) | `C:\ProgramData\KamenRaider\Controller\controller.sqlite` | `C:\ProgramData\KamenRaider\Web\auth.sqlite` |
 
 Sidecar files that belong to the Controller DB (keep them together):
@@ -39,7 +39,7 @@ Sidecar files that belong to the Controller DB (keep them together):
 **Stop the Controller first** for an exact value (WAL may hold the newest page). `user_version` is a big-endian 32-bit value at byte offset 60 of the SQLite header, so plain PowerShell can read it:
 
 ```powershell
-$db = 'C:\Users\User\Documents\kamenraiderplay\data\controller.sqlite'   # or the Mother path
+$db = 'C:\Users\User\Documents\kamanraiderplay\data\controller.sqlite'   # or the Mother path
 $bytes = [IO.File]::ReadAllBytes($db)
 if ($bytes.Length -lt 64) { throw 'Not a SQLite database file.' }
 $version = [BitConverter]::ToUInt32([byte[]]@($bytes[63], $bytes[62], $bytes[61], $bytes[60]), 0)
@@ -49,7 +49,7 @@ $version = [BitConverter]::ToUInt32([byte[]]@($bytes[63], $bytes[62], $bytes[61]
 On the dev workstation you can also use the bundled Python:
 
 ```powershell
-& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamenraiderplay\data\controller.sqlite?mode=ro',uri=True);print('user_version',c.execute('pragma user_version').fetchone()[0]);print('quarantine',c.execute('select quarantine_active,quarantine_reason from controller_restore_state').fetchall())"
+& 'C:\Users\User\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -c "import sqlite3;c=sqlite3.connect(r'file:C:\Users\User\Documents\kamanraiderplay\data\controller.sqlite?mode=ro',uri=True);print('user_version',c.execute('pragma user_version').fetchone()[0]);print('quarantine',c.execute('select quarantine_active,quarantine_reason from controller_restore_state').fetchall())"
 ```
 
 ---
@@ -65,7 +65,7 @@ Get-NetTCPConnection -State Listen -LocalPort 5081,7443,3000 -ErrorAction Silent
 # Stop-Process -Id <pid> -Force
 
 # 2) USER — backup the current database with the NEW build (it can read older schemas)
-Set-Location C:\Users\User\Documents\kamenraiderplay
+Set-Location C:\Users\User\Documents\kamanraiderplay
 $stamp = Get-Date -Format 'yyyyMMddTHHmmssZ'
 & '.\services\Controller\bin\Debug\net10.0\Controller.exe' --backup-database `
   '.\data\controller.sqlite' `
@@ -94,7 +94,7 @@ Get-NetTCPConnection -State Listen -LocalPort 5081,7443 -ErrorAction SilentlyCon
 
 # 2) USER — pick a new path inside the existing protected data directory
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$newDb = "C:\Users\User\Documents\kamenraiderplay\data\controller-$stamp.sqlite"
+$newDb = "C:\Users\User\Documents\kamanraiderplay\data\controller-$stamp.sqlite"
 
 # 3) USER — point .env.local at it (ASCII, no BOM; keeps a copy of the old file)
 Copy-Item .env.local (".\.next-local\env-local-$stamp.bak")

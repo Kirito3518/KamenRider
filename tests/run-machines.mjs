@@ -35,7 +35,7 @@ const scenarios = [
 
 let exitCode = 0;
 for (const scenario of scenarios) {
-  const directory = mkdtempSync(join(tmpdir(), "kamen-auth-test-"));
+  const directory = mkdtempSync(join(tmpdir(), "kaman-auth-test-"));
   const base = `http://localhost:${port}`;
   const database = join(directory, "auth.sqlite");
   const env = {

@@ -1,4 +1,4 @@
-using KamenRaider.Agent;
+using KamanRaider.Agent;
 namespace Agent.Tests;
 public class HostTests
 {

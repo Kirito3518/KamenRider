@@ -1,5 +1,5 @@
-using KamenRaider.Agent;
-using KamenRaider.Agent.Sync;
+using KamanRaider.Agent;
+using KamanRaider.Agent.Sync;
 
 namespace Agent.Tests;
 
@@ -9,7 +9,7 @@ public class ReconciledLeaseImporterCompositionTests
     public void ProductionSyncWorkerMustReceiveAReconciledLeaseImporter()
     {
         var importerType = typeof(AgentHost).Assembly.GetType(
-            "KamenRaider.Agent.Startup.IReconciledLeaseImporter");
+            "KamanRaider.Agent.Startup.IReconciledLeaseImporter");
 
         Assert.NotNull(importerType);
         var constructor = typeof(SyncWorker).GetConstructors().Single();

@@ -70,7 +70,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
 ```powershell
 New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\KamenRaider Agent' `
   -Name Environment -PropertyType MultiString `
-  -Value 'KAMENRAIDER_AGENT_LAB_READY=1' -Force
+  -Value 'kamenraider_agent_lab_ready=1' -Force
 
 Restart-Service 'KamenRaider Agent' -Force
 Start-Sleep -Seconds 10
@@ -115,7 +115,7 @@ irm "https://kamanriderplay.com/agent/Fix-AgentMaintenanceFence.ps1" | iex
 
 บัญชีทดสอบที่สร้างไว้ (role user, balance 0 — trial ไม่หักเงิน):
 
-- อีเมล: `customer.lab@kamenraider.local`
+- อีเมล: `customer.lab@kamanraider.local`
 - รหัสผ่าน: `LabCustomer123!`
 
 หลังเครื่องใหม่ `ready` แล้ว แอดมินจะสร้าง **trial lease** ให้บัญชีนี้ (duration เช่น 86400 วินาที = 24 ชม.)

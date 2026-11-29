@@ -11,7 +11,7 @@ using System.ServiceProcess;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KamenRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sunshine;
 
 namespace SunshineCredentialReset;
 

@@ -1,12 +1,12 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
-using KamenRaider.Controller.Agents;
-using KamenRaider.AgentPackage;
+using KamanRaider.Controller.Agents;
+using KamanRaider.AgentPackage;
 using System.Text.Json;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 public sealed partial class ControllerDatabase
 {

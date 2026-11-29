@@ -4,10 +4,10 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using System.Text.Json.Nodes;
 using KamenRaider.AgentMaintenance;
-using KamenRaider.AgentPackage;
+using KamanRaider.AgentPackage;
 using Controller.Tests.Fixtures;
 
 namespace Controller.Tests;

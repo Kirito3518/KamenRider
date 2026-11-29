@@ -3,10 +3,10 @@ using System.Text;
 using System.Security.Cryptography;
 using System.Reflection;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Agent.Sync;
-using KamenRaider.Agent.Startup;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Agent.Sync;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Contracts;
 namespace Agent.Tests;
 public class SyncClientTests {
  sealed class Handler(DeviceIdentity identity):HttpMessageHandler {protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct) {Assert.Equal("/agent/sync",request.RequestUri!.AbsolutePath);Assert.Equal(identity.MachineId,request.Headers.GetValues("X-Agent-Id").Single());var body=await request.Content!.ReadAsStringAsync(ct);using var json=JsonDocument.Parse(body);Assert.Equal(2,json.RootElement.GetProperty("syncProofProtocol").GetInt32());var at=request.Headers.GetValues("X-Agent-Timestamp").Single();var nonce=request.Headers.GetValues("X-Agent-Nonce").Single();using var key=ECDsa.Create();key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(identity.PublicKey),out _);Assert.True(key.VerifyData(Encoding.UTF8.GetBytes($"{identity.MachineId}\nPOST\n/agent/sync\n{at}\n{nonce}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)))}"),Convert.FromBase64String(request.Headers.GetValues("X-Agent-Signature").Single()),HashAlgorithmName.SHA256));return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("{\"serverTimeUtc\":\"2026-10-29T00:00:00Z\",\"configuration\":{\"revision\":4,\"moonlightPort\":5000,\"sunshinePort\":6000},\"commands\":[]}",Encoding.UTF8,"application/json")};}}

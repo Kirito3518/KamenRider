@@ -4,7 +4,7 @@ using System.Net;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
-using KamenRaider.Controller;
+using KamanRaider.Controller;
 
 namespace Controller.Tests;
 public class HostTests

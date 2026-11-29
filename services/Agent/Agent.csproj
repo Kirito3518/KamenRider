@@ -29,7 +29,7 @@
          fleet is diskless and a running service must not load scripts from a mutable folder.
          The logical names are the constants in ParsecResources. -->
     <EmbeddedResource Include="Parsec\Scripts\*">
-      <LogicalName>KamenRaider.Agent.Parsec.Scripts.%(Filename)%(Extension)</LogicalName>
+      <LogicalName>KamanRaider.Agent.Parsec.Scripts.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

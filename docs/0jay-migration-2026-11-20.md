@@ -40,7 +40,7 @@
 
 | รายการ | ผล |
 |---|---|
-| `dotnet build services/KamenRaider.slnx` | ผ่าน 0 warning 0 error |
+| `dotnet build services/KamanRaider.slnx` | ผ่าน 0 warning 0 error |
 | Agent tests | 395 passed / 1 skipped / 0 failed |
 | Controller tests | 984 passed / 5 skipped / 3 failed — 3 เป็น baseline ที่มีอยู่ก่อน (AgentRecovery Unicode literal, AgentReleaseStore 2 เคสที่ต้องมี pwsh.exe/ฟังก์ชัน fixture ที่ไม่มีใน HEAD) |
 | PowerShell installer/plan tests (Windows PowerShell 5.1) | 11/11 ผ่าน (รวม `Test-RemoveStreamGuardPlan.ps1`) |

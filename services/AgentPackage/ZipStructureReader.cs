@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace KamenRaider.AgentPackage;
+namespace KamanRaider.AgentPackage;
 
 internal static class ZipStructureReader
 {

@@ -1,4 +1,4 @@
-namespace KamenRaider.Contracts;
+namespace KamanRaider.Contracts;
 public static class PairingIds
 {
     public const string FoundationSunshineSinglePendingSlotId = "foundation-sunshine-single-pending-slot";

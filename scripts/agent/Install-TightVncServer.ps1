@@ -10,7 +10,7 @@ $script:TightVncVersion = '2.8.90'
 # The admin VNC viewer auto-authenticates with this reviewed value, so opening the
 # screen never prompts for a password. VNC remains source-restricted to the Mother
 # address and is still only reachable through the authenticated admin gateway.
-$script:TightVncViewerPassword = 'KamenVNC'
+$script:TightVncViewerPassword = 'kamenvnc'
 $script:TightVncInstallerUrl = 'https://www.tightvnc.com/download/2.8.90/tightvnc-2.8.90-gpl-setup-64bit.msi'
 $script:TightVncInstallerBytes = 2543616L
 $script:TightVncInstallerSha256 = '9693CB4CDC2E7E482E8E3F5890415B57EF87DE3369FA5C337DB516218A1170CE'
@@ -542,7 +542,7 @@ function Initialize-WindowsInstallerNativeType {
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-namespace KamenRaider.Install {
+namespace KamanRaider.Install {
     public static class WindowsInstallerNative {
         [DllImport("msi.dll", EntryPoint = "MsiInstallProductW", CharSet = CharSet.Unicode, ExactSpelling = true)]
         public static extern UInt32 InstallProduct(String packagePath, String propertyValues);

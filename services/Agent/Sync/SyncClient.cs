@@ -2,9 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Contracts;
-namespace KamenRaider.Agent.Sync;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Contracts;
+namespace KamanRaider.Agent.Sync;
 public abstract record AgentSyncExchange {
  public sealed record Accepted(SyncResponse Response):AgentSyncExchange;
  public sealed record ChallengeRequired(string Token):AgentSyncExchange;

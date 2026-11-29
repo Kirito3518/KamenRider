@@ -1,11 +1,11 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Security;
-using KamenRaider.Controller.Network;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Security;
+using KamanRaider.Controller.Network;
 using System.Text.Json;
 using System.Text;
 using Microsoft.Extensions.Options;
-namespace KamenRaider.Controller.Agents;
+namespace KamanRaider.Controller.Agents;
 public static class SyncEndpoint {
  public static void MapSync(this WebApplication app) {
  app.MapPost("/agent/sync",async (HttpContext context,ControllerDatabase db,AgentAuthentication auth)=> {

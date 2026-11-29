@@ -1,4 +1,4 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 namespace Controller.Tests;
 public class BootChallengeTests {
  [Fact] public async Task ProofFlagsWithoutControllerChallengeCannotResumeLease() {

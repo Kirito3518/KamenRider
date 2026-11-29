@@ -1,11 +1,11 @@
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Startup;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Sync;
+namespace KamanRaider.Agent.Sync;
 
-public sealed class AgentSyncCycle(SyncClient client,Uri controller,IBootClock clock,AppliedConfiguration configuration,LeaseCommandDispatcher commands,HardwareInfo? hardware=null,Func<long>? appliedSunshineCredentialRevision=null,Action<long>? observeSunshineCredentialRevision=null,Func<KamenRaider.Contracts.ParsecCapability?>? parsecCapability=null) {
+public sealed class AgentSyncCycle(SyncClient client,Uri controller,IBootClock clock,AppliedConfiguration configuration,LeaseCommandDispatcher commands,HardwareInfo? hardware=null,Func<long>? appliedSunshineCredentialRevision=null,Action<long>? observeSunshineCredentialRevision=null,Func<KamanRaider.Contracts.ParsecCapability?>? parsecCapability=null) {
     private string? agentUpdateChallenge;
     public async Task RunAsync(string bootId,string localIp,string macAddress,Readiness readiness,CancellationToken ct,ReadinessDiagnostic[]? readinessDiagnostics=null) {
         var pairingOffer=readiness==Readiness.Ready?await commands.GetPairingOfferAsync(ct):null;

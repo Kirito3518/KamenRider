@@ -8,7 +8,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 public sealed record SunshineManagementCredential(string UserName, string Password);
 
@@ -81,7 +81,7 @@ internal sealed class WindowsDpapiMachineSecretProtector : ISunshineCredentialPr
         try
         {
             var succeeded = protect
-                ? CryptProtectData(ref input, "KamenRaider Sunshine credentials", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, UiForbidden | LocalMachine, out output)
+                ? CryptProtectData(ref input, "KamanRaider Sunshine credentials", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, UiForbidden | LocalMachine, out output)
                 : CryptUnprotectData(ref input, out description, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, UiForbidden, out output);
 
             if (!succeeded)

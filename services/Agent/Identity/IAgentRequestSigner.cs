@@ -1,4 +1,4 @@
-namespace KamenRaider.Agent.Identity;
+namespace KamanRaider.Agent.Identity;
 
 /// <summary>
 /// Produces the canonical signed-Agent-request header value without exposing private key material.

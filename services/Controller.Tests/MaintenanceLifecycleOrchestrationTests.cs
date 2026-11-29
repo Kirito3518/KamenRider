@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using KamenRaider.AgentMaintenance;
-using KamenRaider.AgentPackage;
-using KamenRaider.Contracts;
+using KamanRaider.AgentPackage;
+using KamanRaider.Contracts;
 using Controller.Tests.Fixtures;
 
 namespace Controller.Tests;

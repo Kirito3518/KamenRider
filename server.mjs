@@ -207,6 +207,6 @@ server.on("upgrade", (req, socket, head) => {
 
 server.listen(port, hostname, () => {
   console.log(
-    `> KamenRaiderPlay web listening at http://${hostname}:${port} (vnc proxy -> ${vncTarget.origin}${vncPath})`,
+    `> KamanRaiderPlay web listening at http://${hostname}:${port} (vnc proxy -> ${vncTarget.origin}${vncPath})`,
   );
 });

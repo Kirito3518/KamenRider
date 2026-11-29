@@ -1,9 +1,9 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Security;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Security;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
 
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 
 public sealed partial class ControllerDatabase
 {

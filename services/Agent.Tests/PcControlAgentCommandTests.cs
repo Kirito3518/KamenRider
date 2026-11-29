@@ -1,8 +1,8 @@
 using System.Text.Json;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 
@@ -270,7 +270,7 @@ public class PcControlAgentCommandTests
     {
         using var f = new Fixture();
         await f.Enforcer.ApplyAsync(f.LeaseCommand(), default);
-        var dispatcher = new KamenRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
+        var dispatcher = new KamanRaider.Agent.Sync.LeaseCommandDispatcher(f.Enforcer);
         await dispatcher.AcceptAsync(new SyncResponse(f.Clock.Now, new(1, 5000, 6000), [f.EndCommand(), f.ShutdownCommand()]), default);
 
         var results = dispatcher.PendingResults;

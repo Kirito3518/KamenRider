@@ -4,7 +4,7 @@ import { requireAdminSession } from "@/lib/session";
 export const instant = false;
 
 export const metadata = {
-  title: "PC Control | KamenRaiderPlay",
+  title: "PC Control | KamanRaiderPlay",
   robots: { index: false, follow: false },
 };
 

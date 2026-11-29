@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 internal sealed record ProbeFileRecord(
     int SchemaVersion,

@@ -8,9 +8,9 @@
 
 ## 1. Project Overview
 
-โครงการ KamenRaiderPlay มีเว็บ Next.js, Controller และ Windows Agent สำหรับจัดการเครื่องลูก เป้าหมายเฉพาะที่ผู้ใช้ย้ำล่าสุดคือ Agent ที่ติดตั้งจริง เชื่อมต่อ Moonlight/Sunshine และ VNC และเปิด/ปิดเครื่องได้ ทดสอบบนเครื่องพัฒนานี้ก่อนให้ผู้ใช้นำไปทดสอบเครื่องอื่น ไม่ใช่การเปิดให้เช่าจริงหรือขยายงานระบบธุรกิจ
+โครงการ KamanRaiderPlay มีเว็บ Next.js, Controller และ Windows Agent สำหรับจัดการเครื่องลูก เป้าหมายเฉพาะที่ผู้ใช้ย้ำล่าสุดคือ Agent ที่ติดตั้งจริง เชื่อมต่อ Moonlight/Sunshine และ VNC และเปิด/ปิดเครื่องได้ ทดสอบบนเครื่องพัฒนานี้ก่อนให้ผู้ใช้นำไปทดสอบเครื่องอื่น ไม่ใช่การเปิดให้เช่าจริงหรือขยายงานระบบธุรกิจ
 
-- Working checkout ที่ต้องใช้: `C:\Users\User\Documents\kamenraiderplay`
+- Working checkout ที่ต้องใช้: `C:\Users\User\Documents\kamanraiderplay`
 - เว็บ: Next.js 16.4.3, React 19.3.0, TypeScript, pnpm, Better Auth/SQLite
 - Services: C#/.NET 10, ASP.NET Core Controller, SQLite, Windows Service, PowerShell 5.1/7
 - เว็บติดต่อ Controller ผ่าน internal loopback พร้อม credential; Agent ติดต่อ HTTPS และใช้ identity/signature; Controller เก็บ machine/config/command state
@@ -85,7 +85,7 @@ AgentMaintenance และ Readiness มี modified/untracked หลายไ�
 
 ## 6. Plan Files & Reference Paths
 
-ทุก path ด้านล่าง relative ต่อ `C:\Users\User\Documents\kamenraiderplay`:
+ทุก path ด้านล่าง relative ต่อ `C:\Users\User\Documents\kamanraiderplay`:
 
 | Path | ใช้เพื่อ / ความต่างจากของจริง |
 | --- | --- |
@@ -114,9 +114,9 @@ AgentMaintenance และ Readiness มี modified/untracked หลายไ�
 
 ตรวจสดก่อนเพิ่มรายงาน:
 
-- Main: `C:\Users\User\Documents\kamenraiderplay`, branch `master`
+- Main: `C:\Users\User\Documents\kamanraiderplay`, branch `master`
 - HEAD: `51242bc176f9a6836434dde1099fdf0e52fb0d0a` — Authenticate guarded Sunshine API probe
-- Old worktree: `C:\Users\User\.codex\worktrees\agent-controller\kamenraiderplay`, detached HEAD `880b16d`, untracked `.playwright-cli/`; **อย่าพัฒนาที่นี่เพียงเพราะ tool cwd ชี้มา**
+- Old worktree: `C:\Users\User\.codex\worktrees\agent-controller\kamanraiderplay`, detached HEAD `880b16d`, untracked `.playwright-cli/`; **อย่าพัฒนาที่นี่เพียงเพราะ tool cwd ชี้มา**
 - อีก worktree: `D:\codex-task5-validation\staged-snapshot`, detached HEAD `8f0abd6`; ไม่มีการเปลี่ยนแปลงในรอบนี้
 - Tracked diff: 19 ไฟล์, 1,706 insertions / 130 deletions ณ ตอนตรวจ; ไม่มี deleted files ใน `git status --short`
 
@@ -230,7 +230,7 @@ Update remediation/Readiness WIP ให้เก็บไว้และรา�
 
 ## 11. Exact Resume Point
 
-เริ่มที่ main checkout `C:\Users\User\Documents\kamenraiderplay` บน `master`, HEAD `51242bc176f9a6836434dde1099fdf0e52fb0d0a` ตรวจ status ซ้ำเพื่อเห็นงานคนอื่นก่อนแก้
+เริ่มที่ main checkout `C:\Users\User\Documents\kamanraiderplay` บน `master`, HEAD `51242bc176f9a6836434dde1099fdf0e52fb0d0a` ตรวจ status ซ้ำเพื่อเห็นงานคนอื่นก่อนแก้
 
 เปิดตามลำดับ:
 

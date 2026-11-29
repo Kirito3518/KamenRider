@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-namespace KamenRaider.Agent.Leases;
+namespace KamanRaider.Agent.Leases;
 // Both values belong to the Windows boot, not the service process or wall clock.
 public sealed class WindowsBootClock:IBootClock {
  public string BootId {get;}

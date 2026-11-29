@@ -1,6 +1,6 @@
-using KamenRaider.Agent.Startup;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 

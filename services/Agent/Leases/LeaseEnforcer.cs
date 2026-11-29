@@ -1,8 +1,8 @@
 using System.Text.Json;
-using KamenRaider.Contracts;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Sunshine;
-namespace KamenRaider.Agent.Leases;
+using KamanRaider.Contracts;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Leases;
 public interface IBootClock {string BootId {get;} long UptimeMilliseconds {get;}}
 public sealed record LeaseMaintenanceSnapshot(
  bool IsKnown,
@@ -35,7 +35,7 @@ public sealed class LeaseEnforcer(LeaseStore store,TimeProvider time,IBootClock 
  public bool CanStream=>!IsMaintenanceFenceHeld()&&confirmed&&Fault is null&&Current is {} s&&s.BootId==boot.BootId&&boot.UptimeMilliseconds<s.DeadlineUptimeMilliseconds;
  private MaintenanceFenceSnapshot ReadMaintenanceFence(){try{return maintenanceFence.Read();}catch{return MaintenanceFenceSnapshot.UnknownHeld;}}
  private bool IsMaintenanceFenceHeld(){var snapshot=ReadMaintenanceFence();return !snapshot.IsKnown||snapshot.IsHeld;}
- public KamenRaider.Agent.Sunshine.PairingScope? CurrentPairingScope {get{if(IsMaintenanceFenceHeld())return null;lock(state){if(IsMaintenanceFenceHeld()||!confirmed||fault is not null||current is not{} s||s.BootId!=boot.BootId||boot.UptimeMilliseconds>=EnforcementDeadline(s))return null;return new(s.RentalId,s.Revision,s.BootId,s.ExpiresAtUtc,EnforcementDeadline(s));}}}
+ public KamanRaider.Agent.Sunshine.PairingScope? CurrentPairingScope {get{if(IsMaintenanceFenceHeld())return null;lock(state){if(IsMaintenanceFenceHeld()||!confirmed||fault is not null||current is not{} s||s.BootId!=boot.BootId||boot.UptimeMilliseconds>=EnforcementDeadline(s))return null;return new(s.RentalId,s.Revision,s.BootId,s.ExpiresAtUtc,EnforcementDeadline(s));}}}
  public TimeSpan PairingCommandTimeRemaining(CommandEnvelope command){lock(state){if(!CanStream||Current is not {} s||command.Type!="PairPin"||command.RentalId!=s.RentalId||command.LeaseRevision!=s.Revision||command.BootId!=s.BootId)return TimeSpan.Zero;var until=command.ValidUntilUtc<s.ExpiresAtUtc?command.ValidUntilUtc:s.ExpiresAtUtc;var remaining=until-EffectiveNow();return remaining>TimeSpan.Zero?remaining:TimeSpan.Zero;}}
  /// <summary>Any lease-scoped command (pairing, Parsec login, ...) must match the exact current lease and boot.</summary>
  public bool IsCurrentLeaseCommand(CommandEnvelope command){lock(state){if(!CanStream||Current is not {} s)return false;return command.BootId==s.BootId&&command.RentalId==s.RentalId&&command.LeaseRevision==s.Revision&&command.ValidUntilUtc>EffectiveNow();}}

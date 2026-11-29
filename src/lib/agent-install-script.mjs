@@ -86,7 +86,7 @@ export function buildOneLinerInstaller(options) {
     "}",
     "",
     "# Trust the Controller certificate (downloaded over HTTPS, thumbprint pinned).",
-    "$temp = Join-Path $env:TEMP ('kamenraider-install-' + [guid]::NewGuid().ToString('N'))",
+    "$temp = Join-Path $env:TEMP ('kamanraider-install-' + [guid]::NewGuid().ToString('N'))",
     "New-Item -ItemType Directory -Force -Path $temp | Out-Null",
     "try {",
     "    $controllerCertPath = Join-Path $temp 'controller-root.cer'",

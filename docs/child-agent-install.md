@@ -1,4 +1,4 @@
-# ติดตั้ง / ซ่อม Agent บนเครื่องลูก (KamenRaiderPlay)
+# ติดตั้ง / ซ่อม Agent บนเครื่องลูก (KamanRaiderPlay)
 
 อัปเดตล่าสุด: 18 พ.ย. 2026 · ใช้กับเครื่องลูก Windows 10/11 x64
 
@@ -17,8 +17,8 @@ irm "https://kamanriderplay.com/agent/Cleanup-AgentInstall.ps1" | iex
 
 script จะทำให้:
 - ลบ service `KamenRaider Agent` / `KamenRaider Stream Guard` ที่ค้าง
-- ลบ `C:\Program Files\KamenRaider` และ `C:\ProgramData\KamenRaider`
-- ลบ firewall rule ของ KamenRaider
+- ลบ `C:\Program Files\KamanRaider` และ `C:\ProgramData\KamanRaider`
+- ลบ firewall rule ของ KamanRaider
 - ตรวจ ACL ของ path ที่ installer ใช้ และพิมพ์จุดที่ทำให้ติดตั้งไม่ได้
 
 ถ้าขึ้น `RESULT: leftovers removed and ACLs pass the installer trust check.` = พร้อมติดตั้ง

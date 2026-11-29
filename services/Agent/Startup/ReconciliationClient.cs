@@ -1,9 +1,9 @@
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Contracts;
-namespace KamenRaider.Agent.Startup;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Contracts;
+namespace KamanRaider.Agent.Startup;
 public sealed class ReconciliationClient(HttpClient http,DeviceIdentity identity,Uri controller,TimeProvider? timeProvider=null):IBootReconciliationClient {
  public async Task<ReconcileResponse> ReconcileAsync(ReconcileRequest value,CancellationToken ct) {
   const string path="/agent/reconcile";var body=JsonSerializer.Serialize(value,new JsonSerializerOptions(JsonSerializerDefaults.Web));var timestamp=(timeProvider??TimeProvider.System).GetUtcNow();var nonce=Guid.NewGuid().ToString("N");

@@ -1,8 +1,8 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Agents;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Machines;
-using KamenRaider.Controller.Security;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Agents;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Machines;
+using KamanRaider.Controller.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -911,7 +911,7 @@ public sealed class AgentRecoveryTests
         SignedRecoveryInspection inspection)
     {
         var database = fixture.Db;
-        var requestType = typeof(SignedRecoveryInspection).Assembly.GetType("KamenRaider.Contracts.AgentUpdateRecoveryInspectionChallengeRequest");
+        var requestType = typeof(SignedRecoveryInspection).Assembly.GetType("KamanRaider.Contracts.AgentUpdateRecoveryInspectionChallengeRequest");
         Assert.NotNull(requestType);
         var request = Activator.CreateInstance(requestType!, inspection);
         Assert.NotNull(request);

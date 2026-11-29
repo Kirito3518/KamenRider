@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Win32.SafeHandles;
 
 namespace KamenRaider.AgentMaintenance;

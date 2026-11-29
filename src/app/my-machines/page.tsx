@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/session";
 import { CardsGridSkeleton, SitePageSkeleton } from "@/components/loading";
 
 export const metadata: Metadata = {
-  title: "เครื่องของฉัน | KamenRaiderPlay",
+  title: "เครื่องของฉัน | KamanRaiderPlay",
   description: "ดูเครื่องที่เช่าและข้อมูลสำหรับเชื่อมต่อเครื่องของคุณ",
 };
 

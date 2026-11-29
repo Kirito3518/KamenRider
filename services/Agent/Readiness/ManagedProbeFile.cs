@@ -1,6 +1,6 @@
 using Microsoft.Win32.SafeHandles;
 
-namespace KamenRaider.Agent.Probe;
+namespace KamanRaider.Agent.Probe;
 
 internal sealed record MachineSecurityContext(SafeAccessTokenHandle TenantToken, string UserSid);
 

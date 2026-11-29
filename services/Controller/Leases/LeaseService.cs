@@ -1,9 +1,9 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Network;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Network;
 using Microsoft.Extensions.Options;
 
-namespace KamenRaider.Controller.Leases;
+namespace KamanRaider.Controller.Leases;
 
 public sealed class LeaseService(ControllerDatabase database, IWakeSender wakeSender, IOptions<ControllerOptions> options)
 {

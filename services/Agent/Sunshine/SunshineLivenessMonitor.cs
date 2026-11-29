@@ -1,7 +1,7 @@
-using KamenRaider.Agent.Configuration;
+using KamanRaider.Agent.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace KamenRaider.Agent.Sunshine;
+namespace KamanRaider.Agent.Sunshine;
 
 /// <summary>
 /// The most recent view of whether the machine can actually be streamed right now.

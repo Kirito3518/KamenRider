@@ -1,7 +1,7 @@
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Contracts;
 
-namespace KamenRaider.Agent.Startup;
+namespace KamanRaider.Agent.Startup;
 
 // Boot cleanup drives Sunshine's own local REST contract: unpair every Moonlight client so
 // no previous renter (or anyone who paired on a previous boot) is trusted. Restoration and

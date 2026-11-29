@@ -1,4 +1,4 @@
-﻿using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 namespace Controller.Tests;
 public class CommandTests {
     [Fact] public async Task ExtensionLostAckRedeliversIdenticalCommandAndReplayCannotAddTime() {

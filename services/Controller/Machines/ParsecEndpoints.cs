@@ -1,10 +1,10 @@
-using KamenRaider.Contracts;
-using KamenRaider.Controller.Data;
-using KamenRaider.Controller.Security;
+using KamanRaider.Contracts;
+using KamanRaider.Controller.Data;
+using KamanRaider.Controller.Security;
 using System.Text;
 using System.Text.Json;
 
-namespace KamenRaider.Controller.Machines;
+namespace KamanRaider.Controller.Machines;
 
 /// <summary>
 /// Renter-facing Parsec attempt API plus the signed Agent status callback. The browser only

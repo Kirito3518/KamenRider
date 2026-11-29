@@ -4,7 +4,7 @@ Last updated: 2026-11-17. Tested source: `26f1c15` (`feat(machines): report hard
 
 This runbook walks a **real-machine test**: one Mother PC runs the Controller + web, one or more Child PCs run the Agent. It starts from `git clone` on the Mother and ends with a pending machine approved in the admin UI commands. For a single copy-paste command sheet in execution order, see [production-commands.md](production-commands.md); database migrate/generate/backup commands are in [database-operations.md](database-operations.md). Commands assume Windows PowerShell (run as Administrator where noted) and placeholder LAN addresses:
 
-- Mother `192.168.1.10` (also give it a DNS name, e.g. `kamen-prod`, optional)
+- Mother `192.168.1.10` (also give it a DNS name, e.g. `kaman-prod`, optional)
 - Child `192.168.1.21`, `192.168.1.22`, …
 
 > Security: this is a **test** deployment. Do not reuse production secrets. Keep `.env.local`, certificate passwords and the Sunshine credential in a protected location, never in Git.
@@ -45,16 +45,16 @@ Mother firewall must allow inbound TCP `443` and `7443` on the LAN profile. Do n
 
 ## 2) Get the code onto the Mother PC
 
-The repository is `https://github.com/Kirito3518/KamenRider.git`. `master` already contains the tested commit (verify after clone).
+The repository is `https://github.com/Kirito3518/kamenrider.git`. `master` already contains the tested commit (verify after clone).
 
 If the repo is private, use a PAT or SSH key instead of an interactive password:
 
 ```powershell
 # Option A: HTTPS with a fine-grained read-only PAT (do not save the PAT in scripts)
-git clone https://<PAT>@github.com/Kirito3518/KamenRider.git C:\KamenRaider\src
+git clone https://<PAT>@github.com/Kirito3518/kamenrider.git C:\KamenRaider\src
 
 # Option B: SSH
-git clone git@github.com:Kirito3518/KamenRider.git C:\KamenRaider\src
+git clone git@github.com:Kirito3518/kamenrider.git C:\KamenRaider\src
 
 Set-Location C:\KamenRaider\src
 git log -1 --oneline
@@ -122,7 +122,7 @@ Run in an **elevated** PowerShell on the Mother. Replace `$ip` with the Mother L
 ```powershell
 New-Item -ItemType Directory -Force C:\KamenRaider\certs | Out-Null
 $ip  = '192.168.1.10'
-$dns = 'kamen-prod'
+$dns = 'kaman-prod'
 $pfxPassword = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object {[char]$_})
 
 $cert = New-SelfSignedCertificate `
@@ -171,7 +171,7 @@ $root = Get-ChildItem "$env:APPDATA\Caddy" -Recurse -Filter root.crt | Select-Ob
 Copy-Item $root.FullName C:\KamenRaider\certs\caddy-root.crt -Force
 ```
 
-> Alternative with a public domain: point DNS to the Mother and use `kamen.example.com { reverse_proxy 127.0.0.1:3000 }` (Caddy obtains a public certificate automatically if ports 80/443 are reachable). Children then only need the Controller certificate.
+> Alternative with a public domain: point DNS to the Mother and use `kaman.example.com { reverse_proxy 127.0.0.1:3000 }` (Caddy obtains a public certificate automatically if ports 80/443 are reachable). Children then only need the Controller certificate.
 
 ### 5.3 Trust on each Child (elevated)
 
@@ -425,7 +425,7 @@ Get-Content "$env:ProgramData\KamenRaider\Agent\enrollment-receipt.json"
 
 - TightVNC is installed by the Agent package and only accepts the Controller LAN IP (`AGENT_VNC_ALLOWED_SOURCE_IP`, or derived from `AGENT_CONTROLLER_URL`).
 - Save the machine's LAN IP as the admin-confirmed VNC target in `/admin/machines`, run the probe, then use the read-only viewer in `/admin/pc-control`. The **เปิดจอ** button is enabled only when the machine is approved, has a saved VNC target and a heartbeat ≤20 s.
-- The managed install (Agent package from 2026-11-21) uses the fleet password `KamenVNC`; the viewer sends it automatically. Machines provisioned earlier may keep a random per-machine password stored at `%ProgramData%\KamenRaider\Agent\RemoteDesktop\vnc-password.txt` (elevated) — the viewer prompts for it after the managed password is rejected. Never paste it into chat/tickets.
+- The managed install (Agent package from 2026-11-21) uses the fleet password `kamenvnc`; the viewer sends it automatically. Machines provisioned earlier may keep a random per-machine password stored at `%ProgramData%\KamenRaider\Agent\RemoteDesktop\vnc-password.txt` (elevated) — the viewer prompts for it after the managed password is rejected. Never paste it into chat/tickets.
 - The browser must be able to open `wss://<AGENT_CONTROLLER_URL host>/admin/vnc` and trust the Controller certificate. If admins access the web through a domain/reverse proxy that cannot reach Controller:7443, add a proxy route for `/admin/vnc` and set `VNC_PUBLIC_WS_URL=wss://<public-host>/admin/vnc` (see `production-commands.md`).
 - A ticket is single-use and only authorises the handshake; an established session can stay open up to 1 hour.
 
@@ -462,7 +462,7 @@ Get-Content "$env:ProgramData\KamenRaider\Agent\enrollment-receipt.json"
 | Installer: certificate not found | Import `controller-root.cer` into `LocalMachine\Root`; the thumbprint in `.env.local` must match exactly. |
 | Installer download fails | Child cannot reach `https://192.168.1.10`; import Caddy root CA, open firewall 443, verify DNS/IP. |
 | Agent rejects HTTPS to Controller | Controller cert SAN must include the host/IP used in `AGENT_CONTROLLER_URL`; re-issue the cert or use an IP SAN. |
-| VNC viewer fails ("open screen" error / black / disconnect) | Machine approved + heartbeat ≤20 s + saved VNC target + TightVNC running; the browser must reach the resolved WSS URL (LAN IP or `VNC_PUBLIC_WS_URL` via a proxy that forwards `/admin/vnc`), trust the Controller certificate, and the VNC password must match (managed `KamenVNC` or the per-machine password from `vnc-password.txt`). The viewer now shows which stage failed. |
+| VNC viewer fails ("open screen" error / black / disconnect) | Machine approved + heartbeat ≤20 s + saved VNC target + TightVNC running; the browser must reach the resolved WSS URL (LAN IP or `VNC_PUBLIC_WS_URL` via a proxy that forwards `/admin/vnc`), trust the Controller certificate, and the VNC password must match (managed `kamenvnc` or the per-machine password from `vnc-password.txt`). The viewer now shows which stage failed. |
 | Signed request 401 | Mother/Child clock skew > ±60 s (enable Windows Time), or identity was re-installed with a new key. |
 | Public connect address missing | Only returned for an **active** lease; rentals are blocked until readiness evidence exists (section 0). |
 

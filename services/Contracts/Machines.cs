@@ -1,4 +1,4 @@
-namespace KamenRaider.Contracts;
+namespace KamanRaider.Contracts;
 public record EnrollmentRequest(string MachineId, string PublicKey, string LocalIp, string MacAddress, int MoonlightPort, int SunshinePort) {
     public HardwareInfo? Hardware { get; init; }
 }
@@ -41,6 +41,8 @@ public record MachineDto(string MachineId, string ApprovalStatus, string Display
     public string Availability { get; init; } = "rentable";
     /// <summary>Admin-set display image URL shown on the rent page; display data only.</summary>
     public string? ImageUrl { get; init; }
+    /// <summary>Expiry of the currently held lease (unix ms as UTC), when a lease holds the allocation.</summary>
+    public DateTimeOffset? ActiveLeaseExpiresAtUtc { get; init; }
     /// <summary>Derived lifecycle state shown to customers and administrators.</summary>
     public string OperationalState { get; init; } = "unknown";
     /// <summary>When the post-lease cleaning window ends (null when not clearing).</summary>

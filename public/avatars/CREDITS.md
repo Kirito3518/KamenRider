@@ -6,6 +6,6 @@
 - License: free for personal and commercial use.
 - Style and license details: https://www.dicebear.com/styles/bottts/
 - Source artwork: https://bottts.com/
-- Download pattern: `https://api.dicebear.com/9.x/bottts/svg?seed=kamenraider-robot-01&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf` (seeds 01–12).
+- Download pattern: `https://api.dicebear.com/9.x/bottts/svg?seed=kamanraider-robot-01&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf` (seeds 01–12).
 
 The app serves these local SVG files directly. No request to DiceBear is made when a user visits the app.

@@ -1,7 +1,7 @@
-using KamenRaider.Contracts;
+using KamanRaider.Contracts;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
-namespace KamenRaider.Controller.Data;
+namespace KamanRaider.Controller.Data;
 public sealed partial class ControllerDatabase {
  // PINs never enter SQLite, including WAL/backups. Restart fails queued pairing rather than recovering the secret.
  private readonly Dictionary<string,(string Pin,long Until)> pairingPins=[];

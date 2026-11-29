@@ -3,15 +3,15 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using KamenRaider.Agent.Configuration;
-using KamenRaider.Agent.Identity;
-using KamenRaider.Agent.Leases;
-using KamenRaider.Agent.Power;
-using KamenRaider.Agent.Preparation;
-using KamenRaider.Agent.Startup;
-using KamenRaider.Agent.Sunshine;
-using KamenRaider.Agent.Sync;
-using KamenRaider.Contracts;
+using KamanRaider.Agent.Configuration;
+using KamanRaider.Agent.Identity;
+using KamanRaider.Agent.Leases;
+using KamanRaider.Agent.Power;
+using KamanRaider.Agent.Preparation;
+using KamanRaider.Agent.Startup;
+using KamanRaider.Agent.Sunshine;
+using KamanRaider.Agent.Sync;
+using KamanRaider.Contracts;
 
 namespace Agent.Tests;
 
@@ -329,7 +329,7 @@ public class AgentSyncCycleTests {
         public override DateTimeOffset GetUtcNow()=>Now;
         public void Advance(int seconds){Now=Now.AddSeconds(seconds);UptimeMilliseconds+=seconds*1000;}
     }
-    private sealed class Cleanup:KamenRaider.Agent.Sunshine.IStreamCleanup {public int Calls;public Task<bool> ClearAsync(CancellationToken ct){Calls++;return Task.FromResult(true);}}
+    private sealed class Cleanup:KamanRaider.Agent.Sunshine.IStreamCleanup {public int Calls;public Task<bool> ClearAsync(CancellationToken ct){Calls++;return Task.FromResult(true);}}
     private sealed class Power:IShutdown {public Task RequestImmediateShutdownAsync(CancellationToken ct)=>Task.CompletedTask;}
     private sealed class TestMachinePreparation(bool result):IMachinePreparation {public int Calls;public Task<bool> PrepareAsync(CommandEnvelope command,CancellationToken cancellationToken){Calls++;return Task.FromResult(result);}}
 

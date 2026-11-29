@@ -3,7 +3,7 @@
   Configure this clone as a LAN "Mother" (Controller + web) reachable at a fixed LAN IP.
 
 .DESCRIPTION
-  Run on the Mother PC (repo can live anywhere, e.g. Desktop\KamenRider). It:
+  Run on the Mother PC (repo can live anywhere, e.g. Desktop\KamanRider). It:
     * rewrites the committed .env.local absolute paths to this clone,
     * creates a protected data-directory ACL for the Controller database,
     * generates a self-signed Controller TLS certificate for the LAN IP
@@ -34,7 +34,7 @@
   Write https://<LanIp> as the browser/install origin (requires a TLS reverse proxy on 443).
 
 .PARAMETER WebHttpsOrigin
-  Explicit HTTPS origin for the web (overrides -HttpsWeb), e.g. https://kamen.example.com.
+  Explicit HTTPS origin for the web (overrides -HttpsWeb), e.g. https://kaman.example.com.
 
 .PARAMETER Start
   Start the Controller (dotnet run) and `pnpm dev`, then verify them.
@@ -60,7 +60,7 @@ $ErrorActionPreference = 'Stop'
 # Pick up PATH changes made after this PowerShell session started (e.g. a just-installed SDK).
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$legacyRepo = 'C:\Users\User\Documents\kamenraiderplay'
+$legacyRepo = 'C:\Users\User\Documents\kamanraiderplay'
 $envFile = Join-Path $repo '.env.local'
 $dataDir = Join-Path $repo 'data'
 # Keep runtime files out of .next-local: that directory is Next's build output (distDir) and is
@@ -101,7 +101,7 @@ function Set-EnvValues([hashtable]$Values) {
 }
 
 Write-Host ''
-Write-Host '=== KamenRaider Mother (LAN) configuration ===' -ForegroundColor Cyan
+Write-Host '=== KamanRaider Mother (LAN) configuration ===' -ForegroundColor Cyan
 Write-Host "Repo:  $repo"
 Write-Host "LAN IP: $LanIp  (web :$WebPort, Agent HTTPS :$AgentPort)"
 Write-Host ''
