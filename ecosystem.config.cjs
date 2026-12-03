@@ -47,10 +47,12 @@ const controllerEnv = {
   WakeInterfaceAddress: env.CONTROLLER_WAKE_INTERFACE_ADDRESS || "",
   WakeBroadcastAddress: env.CONTROLLER_WAKE_BROADCAST_ADDRESS || "",
   // Development keeps the machine's dotnet dev certificate working for the
-  // https Agent listener. On a production machine switch this to "Production"
-  // and add Kestrel__Certificates__Default__Path / __Password here.
+  // https Agent listener. On a production machine set ASPNETCORE_ENVIRONMENT
+  // and the Kestrel certificate in .env.local (KESTREL_CERT_PATH/PASSWORD).
   ASPNETCORE_ENVIRONMENT: env.ASPNETCORE_ENVIRONMENT || "Development",
   DOTNET_ENVIRONMENT: env.DOTNET_ENVIRONMENT || "Development",
+  "Kestrel__Certificates__Default__Path": env.KESTREL_CERT_PATH || "",
+  "Kestrel__Certificates__Default__Password": env.KESTREL_CERT_PASSWORD || "",
 };
 
 module.exports = {
