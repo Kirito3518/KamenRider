@@ -542,7 +542,7 @@ function Initialize-WindowsInstallerNativeType {
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
     public static class WindowsInstallerNative {
         [DllImport("msi.dll", EntryPoint = "MsiInstallProductW", CharSet = CharSet.Unicode, ExactSpelling = true)]
         public static extern UInt32 InstallProduct(String packagePath, String propertyValues);

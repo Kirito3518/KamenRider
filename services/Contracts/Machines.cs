@@ -1,6 +1,11 @@
 namespace KamanRaider.Contracts;
 public record EnrollmentRequest(string MachineId, string PublicKey, string LocalIp, string MacAddress, int MoonlightPort, int SunshinePort) {
     public HardwareInfo? Hardware { get; init; }
+    /// <summary>
+    /// True only when the Agent was reinstalled on this machine and the Controller must overwrite
+    /// the existing machine record (refresh Agent-reported data and reset approval to pending).
+    /// </summary>
+    public bool Reinstall { get; init; }
 }
 public record EnrollmentResult(string MachineId, string ApprovalStatus);
 public record EnrollmentTicketResponse(string Ticket, DateTimeOffset ExpiresAtUtc);

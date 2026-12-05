@@ -8,6 +8,10 @@ param(
     [Parameter(Mandatory)][string]$InstallReturnUrl,
     [Parameter(Mandatory)][string]$VncAllowedSourceAddress,
     [string]$PackageArchivePath,
+    # Skip the interactive reinstall prompt (automation only). The prompt itself is what a normal
+    # repeat install asks: reinstalling over an existing Agent replaces the installation and asks
+    # the Controller to overwrite the existing machine record for this PC.
+    [switch]$ForceReinstall,
     [switch]$Plan
 )
 
@@ -51,6 +55,43 @@ function Get-BootstrapServiceSid {
     $matches = [regex]::Matches(($output -join "`n"), 'S-1-5-80(?:-\d+){5}')
     if ($matches.Count -ne 1) { throw "Service SID output for $ServiceName did not contain exactly one service SID." }
     return [Security.Principal.SecurityIdentifier]::new($matches[0].Value)
+}
+
+function Remove-BootstrapExistingDirectory {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    try {
+        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+        return
+    } catch { }
+    & (Join-Path $env:SystemRoot 'System32\takeown.exe') /f $Path /r /d y 2>&1 | Out-Null
+    & (Join-Path $env:SystemRoot 'System32\icacls.exe') $Path '/grant' '*S-1-5-32-544:(OI)(CI)F' '/t' '/c' 2>&1 | Out-Null
+    Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $Path) {
+        throw "Could not remove '$Path'. Close any program using it, reboot Windows, then run the install command again."
+    }
+}
+
+function Stop-BootstrapExistingService {
+    param([Parameter(Mandatory)][string]$Name)
+    $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    if (-not $service) { return }
+    Write-Host ("Stopping and removing the existing '{0}' service..." -f $Name)
+    try { Stop-Service -Name $Name -Force -ErrorAction Stop } catch { }
+    $deadline = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Start-Sleep -Milliseconds 300
+        $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    } while ($service -and $service.Status -ne [ServiceProcess.ServiceControllerStatus]::Stopped -and $deadline.Elapsed.TotalSeconds -lt 30)
+    & (Join-Path $env:SystemRoot 'System32\sc.exe') delete $Name | Out-Null
+    $deadline.Restart()
+    do {
+        Start-Sleep -Milliseconds 300
+        $service = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    } while ($service -and $deadline.Elapsed.TotalSeconds -lt 30)
+    if ($service) {
+        throw "The existing '$Name' service could not be removed; reboot Windows and run the install command again."
+    }
 }
 
 function Test-BootstrapWritableAceRights {
@@ -135,7 +176,7 @@ function New-BootstrapPrivateDirectory {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
  public static class BootstrapDirectories {
   [StructLayout(LayoutKind.Sequential)] private struct SecurityAttributes { public int Length; public IntPtr SecurityDescriptor; [MarshalAs(UnmanagedType.Bool)] public bool InheritHandle; }
   [DllImport("kernel32.dll", EntryPoint="CreateDirectoryW", CharSet=CharSet.Unicode, SetLastError=true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool CreateDirectoryNative(string path, ref SecurityAttributes attributes);
@@ -214,6 +255,56 @@ if (-not ([Security.Principal.WindowsPrincipal]::new([Security.Principal.Windows
 }
 
 $productDirectory = Join-Path $env:ProgramFiles 'KamenRaider'
+$agentInstallDirectory = Join-Path $productDirectory 'Agent'
+$agentDataDirectory = Join-Path $env:ProgramData 'KamenRaider\Agent'
+$maintenanceDirectory = Join-Path $env:ProgramData 'KamenRaider.AgentMaintenance'
+
+# A repeat install on the same PC replaces the previous installation. Ask the operator first;
+# the machine identity is kept so the Controller overwrites the existing machine record instead
+# of showing a second, stale machine.
+$existingInstallation = @()
+if (Get-Service -Name 'KamenRaider Agent' -ErrorAction SilentlyContinue) { $existingInstallation += "the 'KamenRaider Agent' service" }
+if (Get-Service -Name 'KamenRaider Stream Guard' -ErrorAction SilentlyContinue) { $existingInstallation += "the 'KamenRaider Stream Guard' service" }
+if (Test-Path -LiteralPath $agentInstallDirectory) { $existingInstallation += 'installed Agent binaries' }
+if (Test-Path -LiteralPath $agentDataDirectory) { $existingInstallation += 'existing Agent data' }
+if (Test-Path -LiteralPath $maintenanceDirectory) { $existingInstallation += 'Agent maintenance state' }
+$reinstall = [bool]$ForceReinstall
+if ($existingInstallation.Count -gt 0) {
+    Write-Host ''
+    Write-Host '=== Existing KamenRaider Agent installation detected ===' -ForegroundColor Yellow
+    Write-Host ('Found: ' + ($existingInstallation -join ', '))
+    Write-Host 'Reinstalling will:'
+    Write-Host '  - stop and remove the existing KamenRaider Agent service and binaries'
+    Write-Host '  - keep this machine identity, so the web console updates the SAME machine entry'
+    Write-Host '  - ask the Controller to overwrite the machine record (approval must be given again)'
+    if ($ForceReinstall) {
+        Write-Host 'Proceeding without a prompt because -ForceReinstall was supplied.'
+        $reinstall = $true
+    } else {
+        $answer = ''
+        try { $answer = Read-Host 'Reinstall on this machine now? Type y and press Enter to continue (anything else cancels)' } catch { $answer = '' }
+        if ($answer -notmatch '^(?i:y|yes)$') {
+            Write-Host 'Reinstall cancelled. Nothing on this machine was changed.' -ForegroundColor Yellow
+            return
+        }
+        $reinstall = $true
+    }
+}
+if ($reinstall) {
+    Stop-BootstrapExistingService -Name 'KamenRaider Agent'
+    Stop-BootstrapExistingService -Name 'KamenRaider Stream Guard'
+    Remove-BootstrapExistingDirectory -Path $productDirectory
+    Remove-BootstrapExistingDirectory -Path $maintenanceDirectory
+    if (Test-Path -LiteralPath $agentDataDirectory) {
+        # Keep the machine identity (and the managed TightVNC state); drop per-installation files.
+        foreach ($staleName in @('enrollment-ticket.txt','enrollment-receipt.json','reinstall-request.json')) {
+            $stalePath = Join-Path $agentDataDirectory $staleName
+            if (Test-Path -LiteralPath $stalePath -PathType Leaf) { Remove-Item -LiteralPath $stalePath -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    Write-Host 'The previous Agent installation was removed; installing fresh binaries.'
+}
+
 $stage = Join-Path $productDirectory ('.agent-bootstrap-' + [Guid]::NewGuid().ToString('N'))
 $serviceSid = Get-BootstrapServiceSid -ServiceName 'KamenRaider Agent'
 Assert-BootstrapTrustedPath $env:ProgramFiles
@@ -248,10 +339,17 @@ try {
     [IO.File]::WriteAllText($provenancePath, (ConvertTo-Json -InputObject $provenance -Depth 3 -Compress), [Text.UTF8Encoding]::new($false))
     Assert-BootstrapTrustedPath $provenancePath
     $installerBlock = [ScriptBlock]::Create([IO.File]::ReadAllText($installer))
-    & $installerBlock -PackageRoot $expanded -ControllerUrl $normalizedController `
-        -TrustedRootThumbprint $TrustedRootThumbprint -EnrollmentTicket $EnrollmentTicket `
-        -InstallReturnUrl $returnUri.AbsoluteUri -VncAllowedSourceAddress $normalizedVncSourceAddress `
-        -BootstrapProvenancePath $provenancePath
+    $installerArguments = @{
+        PackageRoot = $expanded
+        ControllerUrl = $normalizedController
+        TrustedRootThumbprint = $TrustedRootThumbprint
+        EnrollmentTicket = $EnrollmentTicket
+        InstallReturnUrl = $returnUri.AbsoluteUri
+        VncAllowedSourceAddress = $normalizedVncSourceAddress
+        BootstrapProvenancePath = $provenancePath
+    }
+    if ($reinstall) { $installerArguments['Reinstall'] = $true }
+    & $installerBlock @installerArguments
 } finally {
     $resolved = [IO.Path]::GetFullPath($stage)
     if (-not [string]::Equals([IO.Path]::GetDirectoryName($resolved), [IO.Path]::GetFullPath($productDirectory), [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike '.agent-bootstrap-*') {

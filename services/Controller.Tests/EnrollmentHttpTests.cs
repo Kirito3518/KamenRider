@@ -158,4 +158,51 @@ public class EnrollmentHttpTests
         }
         File.Delete(path);
     }
+    [Fact] public async Task ReinstallOverwritesMachineRecordAndReturnsToPendingApproval() {
+        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".db");
+        using var key=ECDsa.Create();
+        var publicKey=Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+        var fingerprint=Convert.ToHexString(SHA256.HashData(key.ExportSubjectPublicKeyInfo()));
+        await using(var app=Build(path)) {
+            await app.StartAsync();using var client=app.GetTestClient();client.BaseAddress=new Uri("https://localhost");client.DefaultRequestHeaders.Add("Test-Local-Port","5102");
+            async Task<HttpResponseMessage> Send(EnrollmentRequest request,string? ticket=null) {
+                var body=JsonSerializer.Serialize(request,new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                var timestamp=DateTimeOffset.UtcNow.ToUnixTimeSeconds();var nonce=Guid.NewGuid().ToString("N");
+                var data=Encoding.UTF8.GetBytes($"{request.MachineId}\nPOST\n/agent/enroll\n{timestamp}\n{nonce}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)))}");
+                using var message=new HttpRequestMessage(HttpMethod.Post,"/agent/enroll"){Content=new StringContent(body,Encoding.UTF8,"application/json")};
+                message.Headers.Add("X-Agent-Timestamp",timestamp.ToString());message.Headers.Add("X-Agent-Nonce",nonce);
+                message.Headers.Add("X-Agent-Signature",Convert.ToBase64String(key.SignData(data,HashAlgorithmName.SHA256)));
+                if(ticket is not null)message.Headers.Add("X-Enrollment-Ticket",ticket);
+                return await client.SendAsync(message);
+            }
+            client.DefaultRequestHeaders.Remove("Test-Local-Port");client.DefaultRequestHeaders.Add("X-Service-Credential","secret");
+            using var ticketResponse=await client.PostAsync("/internal/agent-enrollment-tickets",null);
+            var ticket=(await ticketResponse.Content.ReadFromJsonAsync<EnrollmentTicketResponse>())!.Ticket;
+            client.DefaultRequestHeaders.Remove("X-Service-Credential");client.DefaultRequestHeaders.Add("Test-Local-Port","5102");
+            using(var enrollment=await Send(new EnrollmentRequest("pc",publicKey,"192.0.2.1","001122334455",47989,47990){Hardware=new HardwareInfo("HOST-A","CPU-A","GPU-A",1024)},ticket))
+                Assert.Equal(HttpStatusCode.OK,enrollment.StatusCode);
+            client.DefaultRequestHeaders.Remove("Test-Local-Port");client.DefaultRequestHeaders.Add("X-Service-Credential","secret");
+            Assert.Equal(HttpStatusCode.OK,(await client.PatchAsJsonAsync("/internal/machines/pc?expectedRevision=1",new MachineUpdate("PC-01",2000,47989,47990){VncLocalIp="192.168.1.9"})).StatusCode);
+            client.DefaultRequestHeaders.Add("X-Authenticated-Actor-Id","admin-user");
+            Assert.Equal(HttpStatusCode.OK,(await client.PostAsJsonAsync("/internal/machines/pc/approve",new MachineIdentityConfirmation(fingerprint))).StatusCode);
+            client.DefaultRequestHeaders.Remove("X-Authenticated-Actor-Id");client.DefaultRequestHeaders.Remove("X-Service-Credential");client.DefaultRequestHeaders.Add("Test-Local-Port","5102");
+            using(var reinstalled=await Send(new EnrollmentRequest("pc",publicKey,"192.0.2.44","AABBCCDDEEFF",47991,47992){Hardware=new HardwareInfo("HOST-B","CPU-B","GPU-B",2048),Reinstall=true})) {
+                Assert.Equal(HttpStatusCode.OK,reinstalled.StatusCode);
+                var ack=await reinstalled.Content.ReadFromJsonAsync<EnrollmentResult>();
+                Assert.NotNull(ack);Assert.Equal("pending",ack!.ApprovalStatus);Assert.Equal("pc",ack.MachineId);
+            }
+            client.DefaultRequestHeaders.Remove("Test-Local-Port");client.DefaultRequestHeaders.Add("X-Service-Credential","secret");
+            var machine=Assert.Single((await client.GetFromJsonAsync<MachineDto[]>("/internal/machines"))!);
+            Assert.Equal("pending",machine.ApprovalStatus);
+            Assert.Null(machine.ApprovedBy);Assert.Null(machine.ApprovedAt);
+            Assert.Equal("HOST-B",machine.DisplayName);Assert.Equal("HOST-B",machine.Hostname);
+            Assert.Equal("192.0.2.44",machine.LocalIp);Assert.Equal("AABBCCDDEEFF",machine.MacAddress);
+            Assert.Equal(47991,machine.MoonlightPort);Assert.Equal(47992,machine.SunshinePort);
+            Assert.Null(machine.VncLocalIp);
+            Assert.Equal(2000,machine.HourlyPriceMinorUnits);
+            Assert.Equal("rentable",machine.Availability);
+            await app.StopAsync();
+        }
+        File.Delete(path);
+    }
 }

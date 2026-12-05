@@ -271,8 +271,13 @@ public sealed partial class ControllerDatabase : IDisposable
         }
         if (existingApprovalStatus is not null) {
             // Re-enrollment keeps the administrator display name, price and approval; only the
-            // Agent-reported hardware profile may be refreshed.
+            // Agent-reported hardware profile may be refreshed. A deliberate reinstall is different:
+            // it replaced the installation and asks for the machine record to be overwritten.
             if (hardware is not null) StoreReportedHardware(transaction, request.MachineId, hardware);
+            if (request.Reinstall) {
+                OverwriteMachineRecordAfterReinstall(transaction, request, hardware);
+                return new(request.MachineId, "pending");
+            }
             return new(request.MachineId, existingApprovalStatus);
         }
         var ticketHash=GetEnrollmentTicketHash(enrollmentTicket);
@@ -300,6 +305,25 @@ public sealed partial class ControllerDatabase : IDisposable
             insert.Transaction = transaction; insert.ExecuteNonQuery();
         }
         return new(request.MachineId, "pending");
+    }
+    /// <summary>
+    /// A deliberate Agent reinstall keeps the machine identity but replaces the installation. The
+    /// Controller overwrites the Agent-reported parts of the machine record in place so the web
+    /// console keeps exactly one entry for this PC, clears state that belonged to the previous
+    /// installation and returns the machine to pending approval. Administrator-owned settings
+    /// (pricing, availability, image, Parsec opt-in) are preserved.
+    /// </summary>
+    private void OverwriteMachineRecordAfterReinstall(SqliteTransaction transaction,EnrollmentRequest request,HardwareInfo? hardware) {
+        var displayName=string.IsNullOrWhiteSpace(hardware?.Hostname)?null:hardware!.Hostname;
+        using var update=Command("UPDATE machines SET local_ip=$ip,mac_address=$mac,moonlight_port=$moon,sunshine_port=$sun,display_name=CASE WHEN $name IS NULL THEN display_name ELSE $name END,approval_status='pending',approved_by=NULL,approved_at=NULL,vnc_local_ip=NULL,availability='rentable',clearing_until_unix_ms=NULL,sunshine_credential_revision=0,revision=revision+1 WHERE machine_id=$id",
+            ("$ip",request.LocalIp),("$mac",request.MacAddress),("$moon",request.MoonlightPort),("$sun",request.SunshinePort),
+            ("$name",displayName is null?(object)DBNull.Value:displayName),("$id",request.MachineId));
+        update.Transaction=transaction;
+        if(update.ExecuteNonQuery()!=1)throw new InvalidOperationException("The reinstalled machine record could not be overwritten.");
+        // Heartbeat, applied configuration and readiness evidence belonged to the previous installation.
+        using var cleanup=Command("DELETE FROM machine_heartbeats WHERE machine_id=$id; DELETE FROM machine_config_acks WHERE machine_id=$id; DELETE FROM machine_readiness_diagnostics WHERE machine_id=$id;",("$id",request.MachineId));
+        cleanup.Transaction=transaction;
+        cleanup.ExecuteNonQuery();
     }
     private static string? GetEnrollmentTicketHash(string? ticket) {
         if(ticket is null||!System.Text.RegularExpressions.Regex.IsMatch(ticket,@"\A[A-Za-z0-9_-]{43}\z",System.Text.RegularExpressions.RegexOptions.CultureInvariant))return null;

@@ -9,6 +9,8 @@ param(
     [string]$EnrollmentTicket,
     [string[]]$Dependencies = @(),
     [switch]$StartAfterInstall,
+    # A deliberate Agent reinstall keeps the previous data directory (machine identity) in place.
+    [switch]$AllowExistingData,
     [switch]$Plan
 )
 
@@ -59,7 +61,7 @@ $serviceSid = Get-ServiceSid -ServiceName $serviceName
 Assert-TrustedInstallParent $PublishDirectory
 Assert-TrustedInstallParent $DataDirectory -ServiceSid $serviceSid
 Assert-TrustedInstallParent $ConfigurationFile
-if ($Role -eq 'Agent') { Assert-AgentDataDirectoryReady -Path $DataDirectory -ServiceSid $serviceSid -AllowEmptyIdentityDirectory }
+if ($Role -eq 'Agent') { Assert-AgentDataDirectoryReady -Path $DataDirectory -ServiceSid $serviceSid -AllowEmptyIdentityDirectory -AllowExistingData:$AllowExistingData }
 else { Assert-EmptyInstallDirectory $DataDirectory }
 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'Publish executable is missing.' }
 if (-not (Test-Path -LiteralPath $ConfigurationFile -PathType Leaf)) { throw 'Provide a provisioned configuration file.' }
@@ -86,8 +88,8 @@ Invoke-ServiceInstallTransaction -Create {
     New-DisabledWindowsService -ServiceName $serviceName -BinaryPath $binaryPath -Account $account -Dependencies $Dependencies
     return $true
 } -Configure {
-    $dataDirectoryState.Created = Initialize-PrivateDataDirectory $DataDirectory $serviceSid -AllowEmptyIdentityDirectory:($Role -eq 'Agent')
-    if ($Role -eq 'Agent') { Publish-PrivateEnrollmentTicket -Directory $DataDirectory -Ticket $EnrollmentTicket -ServiceSid $serviceSid | Out-Null }
+    $dataDirectoryState.Created = Initialize-PrivateDataDirectory $DataDirectory $serviceSid -AllowEmptyIdentityDirectory:($Role -eq 'Agent') -AllowExistingData:$AllowExistingData
+    if ($Role -eq 'Agent') { Publish-PrivateEnrollmentTicket -Directory $DataDirectory -Ticket $EnrollmentTicket -ServiceSid $serviceSid -Replace:$AllowExistingData | Out-Null }
     Publish-PrivateConfiguration $ConfigurationFile $PublishDirectory $serviceSid
     & sc.exe failure $serviceName reset= 86400 actions= restart/5000/restart/15000/restart/60000 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Recovery configuration failed.' }

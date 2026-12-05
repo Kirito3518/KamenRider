@@ -9,7 +9,7 @@ try {
     if (-not $nativeType) {
         Add-Type -TypeDefinition @'
 using System;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
     public static class WindowsInstallerNative {
         public static int InstallProductCallCount;
         public static int ConfigureProductCallCount;

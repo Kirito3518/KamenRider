@@ -10,6 +10,10 @@ param(
     [string]$VncAllowedSourceAddress,
     [string]$PackageRoot,
     [string]$BootstrapProvenancePath,
+    # The operator explicitly accepted reinstalling over an existing installation: the machine
+    # identity in the data directory is kept and the Controller is asked to overwrite its machine
+    # record instead of keeping the previous approval and Agent-reported data.
+    [switch]$Reinstall,
     [switch]$Plan
 )
 
@@ -181,7 +185,8 @@ $installMode = Get-AgentInstallMode `
     -ServiceExists ([bool]$existingService) `
     -InstallDirectoryExists $installDirectoryExists `
     -DataDirectoryExists $dataDirectoryExists `
-    -EmptyIdentityDirectoryResidue $emptyIdentityDirectoryResidue
+    -EmptyIdentityDirectoryResidue $emptyIdentityDirectoryResidue `
+    -AllowExistingDataDirectory:$Reinstall
 
 $maintenanceDirectory = Join-Path $env:ProgramData 'KamenRaider.AgentMaintenance'
 $maintenanceMarker = Join-Path $maintenanceDirectory 'maintenance-fence.json'
@@ -192,7 +197,7 @@ if ($installMode -eq 'install' -and (Test-Path -LiteralPath $maintenanceMarker -
 }
 $freshInstallCandidate = $installMode -eq 'install' -and
     -not $existingService -and -not $existingGuardService -and
-    -not $installDirectoryExists -and -not $dataDirectoryExists -and
+    -not $installDirectoryExists -and (-not $dataDirectoryExists -or $Reinstall) -and
     -not (Test-Path -LiteralPath $maintenanceDirectory)
 $verifiedBootstrapProvenance = $false
 $bootstrapProofId = $null
@@ -287,7 +292,7 @@ $publishParentCreatedByThisRun = $false
 
 Assert-TrustedInstallParent $publishParent -ServiceSid $serviceSid -MachineProtected:$initializeFreshFence
 Assert-TrustedInstallParent $dataDirectory -ServiceSid $serviceSid
-Assert-AgentDataDirectoryReady -Path $dataDirectory -ServiceSid $serviceSid -AllowEmptyIdentityDirectory:$emptyIdentityDirectoryResidue
+Assert-AgentDataDirectoryReady -Path $dataDirectory -ServiceSid $serviceSid -AllowEmptyIdentityDirectory:$emptyIdentityDirectoryResidue -AllowExistingData:$Reinstall
 if (Test-Path -LiteralPath $installDirectory) { throw 'Agent installation directory already exists; reviewed upgrade or repair is required.' }
 Assert-ServiceIsAbsent $serviceName
 Assert-TrustedPublishTree $sourceDirectory
@@ -353,11 +358,24 @@ try {
     }
     Ensure-SunshineServiceAutomaticAndRunning | Out-Null
 
+    if ($Reinstall) {
+        # The previous installation's enrollment ticket and receipt belong to the old installation.
+        foreach ($staleName in @('enrollment-ticket.txt','enrollment-receipt.json','reinstall-request.json')) {
+            $stalePath = Join-Path $dataDirectory $staleName
+            if (Test-Path -LiteralPath $stalePath -PathType Leaf) { Remove-Item -LiteralPath $stalePath -Force }
+        }
+        $reinstallMarker = Join-Path $dataDirectory 'reinstall-request.json'
+        $markerDocument = [ordered]@{ schemaVersion = 1; requestedAtUtc = [DateTimeOffset]::UtcNow.ToString('O') }
+        [IO.File]::WriteAllText($reinstallMarker, (ConvertTo-Json -InputObject $markerDocument -Compress), [Text.UTF8Encoding]::new($false))
+        Set-PrivateInstallAcl $reinstallMarker $serviceSid
+        Write-Output 'Reinstall accepted: the Controller will overwrite this machine record and the machine returns to pending approval.'
+    }
+
     $serviceInstallerBlock = [ScriptBlock]::Create([IO.File]::ReadAllText($serviceInstaller))
     & $serviceInstallerBlock -Role Agent -PublishDirectory $installDirectory -DataDirectory $dataDirectory `
         -InstallScriptRoot $effectivePackageRoot `
         -ConfigurationFile $configSource -TrustedRootThumbprint $TrustedRootThumbprint `
-        -EnrollmentTicket $EnrollmentTicket -StartAfterInstall -Confirm:$false
+        -EnrollmentTicket $EnrollmentTicket -StartAfterInstall -AllowExistingData:$Reinstall -Confirm:$false
     $serviceCreatedByThisRun = $true
 
     $receiptPath = Join-Path $dataDirectory 'enrollment-receipt.json'

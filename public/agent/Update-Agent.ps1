@@ -448,7 +448,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
-namespace KamanRaider.Update {
+namespace KamenRaider.Update {
  public static class PinnedHttpClientV1 {
   public static HttpClient Create(string rootThumbprint) {
    string expected = new string(rootThumbprint.Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
@@ -479,7 +479,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-namespace KamanRaider.Update {
+namespace KamenRaider.Update {
  [StructLayout(LayoutKind.Sequential)] public struct ByHandleFileInformationV1 {
   public uint FileAttributes;
   public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime;
@@ -550,7 +550,7 @@ function Get-NativeAgentMaintenanceRuntime {
     if (-not ('KamenRaider.Update.NativeSystemInfoV1' -as [type])) {
         $source = @'
 using System.Runtime.InteropServices;
-namespace KamanRaider.Update {
+namespace KamenRaider.Update {
  [StructLayout(LayoutKind.Sequential)] public struct NativeSystemInfo { public ushort ProcessorArchitecture; public ushort Reserved; public uint PageSize; public System.IntPtr MinimumApplicationAddress; public System.IntPtr MaximumApplicationAddress; public System.IntPtr ActiveProcessorMask; public uint NumberOfProcessors; public uint ProcessorType; public uint AllocationGranularity; public ushort ProcessorLevel; public ushort ProcessorRevision; }
  public static class NativeSystemInfoV1 {
   [DllImport("kernel32.dll")] public static extern void GetNativeSystemInfo(out NativeSystemInfo info);

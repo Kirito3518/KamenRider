@@ -75,6 +75,34 @@ irm "https://kamanriderplay.com/api/agent/install.ps1?k=<TOKEN>" | iex
 | Services | ติดตั้ง `KamenRaider Stream Guard`, `KamenRaider Agent`, TightVNC |
 | Enroll | ลงทะเบียนกับ Controller แล้วเปิดหน้าแอดมินกลับมา |
 
+## 3.1) ติดตั้งซ้ำบนเครื่องเดิม (reinstall)
+
+ถ้าเครื่องนี้เคยติดตั้ง Agent อยู่แล้ว (มี service หรือโฟลเดอร์เดิม) ตัวติดตั้งจะ **ถามก่อน**:
+
+```text
+=== Existing KamenRaider Agent installation detected ===
+Found: the 'KamenRaider Agent' service, installed Agent binaries, existing Agent data
+Reinstalling will:
+  - stop and remove the existing KamenRaider Agent service and binaries
+  - keep this machine identity, so the web console updates the SAME machine entry
+  - ask the Controller to overwrite the machine record (approval must be given again)
+
+Reinstall on this machine now? Type y and press Enter to continue (anything else cancels)
+```
+
+- พิมพ์ **`y`** หรือ **`yes`** แล้ว Enter → ติดตั้งใหม่ทับเครื่องเดิม:
+  1. หยุด + ลบ service `KamenRaider Agent` / `KamenRaider Stream Guard` เดิม
+  2. ลบ binaries เดิม (`C:\Program Files\KamenRaider`) และ maintenance state
+  3. **เก็บ machine identity** (`C:\ProgramData\KamenRaider\Agent\identity`) ไว้ → เว็บอัปเดตเครื่องเดิม **ไม่สร้างเครื่องซ้ำ**
+  4. ติดตั้ง binaries ชุดใหม่ แล้ว Agent แจ้ง Controller ให้ **เขียนทับข้อมูลเครื่องเดิม** (IP / MAC / ports / hostname / สเปก CPU-GPU-RAM) และตั้งสถานะกลับเป็น **pending**
+  5. ราคา, availability, รูปเครื่อง, Parsec ที่แอดมินตั้งไว้ **ยังอยู่** — กลับไปกดอนุมัติที่ `/admin/machines` อีกครั้ง
+- พิมพ์อย่างอื่น (หรือกด Enter เปล่า) → **ยกเลิก** ไม่มีการเปลี่ยนแปลงใด ๆ บนเครื่อง
+
+> ใช้เมื่อ Agent พัง/ติดตั้งค้าง/ต้องการติดตั้งชุดใหม่บนเครื่องเดิม — ไม่ต้องรัน Cleanup ก่อน และไม่ต้องให้แอดมินลบเครื่องออกจากเว็บ
+
+⚠️ ถ้ามี **lease ที่ยัง active** ให้รอให้จบก่อน (ติดตั้งซ้ำจะทำให้ session ที่ stream อยู ขาด และ Controller จะปล่อยเครื่องเป็น pending)
+⚠️ ถ้าโฟลเดอร์ข้อมูล Agent ถูกลบไปแล้ว (identity หาย) การติดตั้งจะเป็นเครื่องใหม่ → แถวเดิมในเว็บจะค้าง ต้องลบออกเอง
+
 ## 4) อนุมัติเครื่องที่หน้าแอดมิน
 
 - กลับไปที่ `/admin/machines` → เครื่องใหม่จะขึ้นสถานะ **pending**

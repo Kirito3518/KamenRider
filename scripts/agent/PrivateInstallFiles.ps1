@@ -56,7 +56,7 @@ function Initialize-ServiceManagerNativeType {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
  public static class NativeServiceManagerV2 {
   [DllImport("advapi32.dll", EntryPoint="OpenSCManagerW", CharSet=CharSet.Unicode, SetLastError=true)]
   private static extern IntPtr OpenSCManager(string machineName,string databaseName,uint desiredAccess);
@@ -268,8 +268,8 @@ function Get-AgentEnrollmentRecoveryInstruction {
  }
 }
 function Get-AgentInstallMode {
- param([Parameter(Mandatory)][bool]$ServiceExists,[Parameter(Mandatory)][bool]$InstallDirectoryExists,[Parameter(Mandatory)][bool]$DataDirectoryExists,[bool]$EmptyIdentityDirectoryResidue=$false)
- if(-not $ServiceExists -and -not $InstallDirectoryExists -and (-not $DataDirectoryExists -or $EmptyIdentityDirectoryResidue)){return 'install'}
+ param([Parameter(Mandatory)][bool]$ServiceExists,[Parameter(Mandatory)][bool]$InstallDirectoryExists,[Parameter(Mandatory)][bool]$DataDirectoryExists,[bool]$EmptyIdentityDirectoryResidue=$false,[switch]$AllowExistingDataDirectory)
+ if(-not $ServiceExists -and -not $InstallDirectoryExists -and ((-not $DataDirectoryExists) -or $EmptyIdentityDirectoryResidue -or $AllowExistingDataDirectory)){return 'install'}
  if($ServiceExists -and $InstallDirectoryExists -and $DataDirectoryExists){return 'repair-enrollment'}
  throw 'Agent installation is incomplete or inconsistent; refusing to overwrite service, binaries or identity data.'
 }
@@ -632,7 +632,7 @@ function Get-InstallFileLinkCount {
 using System;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
  [StructLayout(LayoutKind.Sequential)] public struct FileInfo {
   public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation, Access, Write;
   public uint Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
@@ -708,10 +708,12 @@ function Test-EmptyAgentIdentityDirectoryResidue {
  return $true
 }
 function Assert-AgentDataDirectoryReady {
- param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)][Security.Principal.SecurityIdentifier]$ServiceSid,[switch]$AllowEmptyIdentityDirectory)
+ param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)][Security.Principal.SecurityIdentifier]$ServiceSid,[switch]$AllowEmptyIdentityDirectory,[switch]$AllowExistingData)
  if(-not (Test-Path -LiteralPath $Path)){return}
  $item=Get-Item -LiteralPath $Path -Force
  if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Data directory must be a real directory.'}
+ # A deliberate reinstall keeps the previous machine identity, so the existing data directory is expected.
+ if($AllowExistingData){return}
  if(@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction Stop).Count -eq 0){return}
  if($AllowEmptyIdentityDirectory -and (Test-EmptyAgentIdentityDirectoryResidue -DataDirectory $Path -ServiceSid $ServiceSid)){return}
  throw 'Data directory must be empty or contain only a verified empty identity directory from interrupted Agent startup.'
@@ -858,7 +860,7 @@ function Initialize-PrivateFileAclNativeType {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
  public static class NativePrivateFileAclV1 {
   [DllImport("advapi32.dll", EntryPoint="SetNamedSecurityInfoW", CharSet=CharSet.Unicode, ExactSpelling=true)]
   private static extern UInt32 SetNamedSecurityInfo(String name, UInt32 objectType, UInt32 securityInfo, IntPtr owner, IntPtr group, IntPtr dacl, IntPtr sacl);
@@ -1019,7 +1021,7 @@ function Initialize-PrivateDirectoryNativeType {
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
  public static class NativeDirectories {
   [StructLayout(LayoutKind.Sequential)] private struct SecurityAttributes {
    public int Length; public IntPtr SecurityDescriptor; [MarshalAs(UnmanagedType.Bool)] public bool InheritHandle;
@@ -1057,8 +1059,10 @@ function New-PrivateInstallDirectory {
  return $item
 }
 function Initialize-PrivateDataDirectory {
- param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)][Security.Principal.SecurityIdentifier]$ServiceSid,[switch]$AllowEmptyIdentityDirectory)
- if($AllowEmptyIdentityDirectory){Assert-AgentDataDirectoryReady -Path $Path -ServiceSid $ServiceSid -AllowEmptyIdentityDirectory}else{Assert-EmptyInstallDirectory $Path}
+ param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)][Security.Principal.SecurityIdentifier]$ServiceSid,[switch]$AllowEmptyIdentityDirectory,[switch]$AllowExistingData)
+ if($AllowExistingData){Assert-AgentDataDirectoryReady -Path $Path -ServiceSid $ServiceSid -AllowExistingData}
+ elseif($AllowEmptyIdentityDirectory){Assert-AgentDataDirectoryReady -Path $Path -ServiceSid $ServiceSid -AllowEmptyIdentityDirectory}
+ else{Assert-EmptyInstallDirectory $Path}
  $created=$false
  if(Test-Path -LiteralPath $Path){
   $existingAcl=Get-Acl -LiteralPath $Path
@@ -1068,7 +1072,9 @@ function Initialize-PrivateDataDirectory {
   New-PrivateInstallDirectory $Path $ServiceSid | Out-Null
   $created=$true
  }
- if($AllowEmptyIdentityDirectory){Assert-AgentDataDirectoryReady -Path $Path -ServiceSid $ServiceSid -AllowEmptyIdentityDirectory}else{Assert-EmptyInstallDirectory $Path}
+ if($AllowExistingData){Assert-AgentDataDirectoryReady -Path $Path -ServiceSid $ServiceSid -AllowExistingData}
+ elseif($AllowEmptyIdentityDirectory){Assert-AgentDataDirectoryReady -Path $Path -ServiceSid $ServiceSid -AllowEmptyIdentityDirectory}
+ else{Assert-EmptyInstallDirectory $Path}
  return $created
 }
 function Publish-PrivateConfiguration {
@@ -1077,7 +1083,7 @@ function Publish-PrivateConfiguration {
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-namespace KamanRaider.Install {
+namespace KamenRaider.Install {
  public static class NativeFiles {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
   [return: MarshalAs(UnmanagedType.Bool)]
