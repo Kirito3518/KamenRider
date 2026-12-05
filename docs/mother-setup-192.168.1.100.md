@@ -403,6 +403,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\agent\dev\Configur
 (ถ้า Controller ยังรันอยู่ สคริปต์จะข้ามการ start Controller และเริ่มเฉพาะ web)
 
 
+### Controller restart / reboot แล้ว Agent sync ไม่ได้ (409)
+Controller ออกแบบให้ **restart ทุกครั้งที่ยังมี DB เดิม → เข้า global restore quarantine** (sync 409, เช่า/สั่งงานไม่ได้) จนกว่าจะมี independent restore history
+วิธีกู้ให้เร็ว (บนเครื่องแม่ elevated):
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\KamenRaider\mother\Reset-ControllerDatabase.ps1
+```
+สคริปต์จะ archive DB เดิมไว้ที่ `C:\KamenRaider\db-archive\<เวลา>-manual-reset` แล้ว start Controller ใหม่ด้วย DB ว่าง (quarantine=0)
+หลังกู้: ขอ install command ใหม่จาก `/admin/machines` แล้วติดตั้งซ้ำบนเครื่องลูก (ตอบ `y`) — identity เดิมจะถูกเก็บไว้ ทำให้เว็บอัปเดตเครื่องเดิมไม่สร้างซ้ำ
 ### Agent sync 409 / quarantine
 อย่าใช้ DB ที่แนบมากับ repo — ให้ Bootstrap archive แล้วปล่อยให้ Controller สร้าง DB ใหม่ (หัวข้อ 6)
 
