@@ -19,8 +19,17 @@ $shaPath = Join-Path $tempRoot 'AgentPackage.sha256'
 $extractRoot = Join-Path $tempRoot 'extract'
 
 Write-Host '=== KamenRaider VNC setup ===' -ForegroundColor Cyan
+$lanIp = $null
+try {
+    $defaultRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1
+    if ($defaultRoute) {
+        $lanIp = Get-NetIPAddress -InterfaceIndex ([int]$defaultRoute.ifIndex) -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty IPAddress
+    }
+} catch { }
+if (-not $lanIp) { $lanIp = '(this machine LAN IPv4)' }
 Write-Host 'Allowed VNC source: 192.168.1.100 (the Mother/Controller LAN address)'
-Write-Host 'VNC target IP shown to the admin must be this machine LAN IP (currently 192.168.1.106).'
+Write-Host ("VNC target IP shown to the admin must be this machine LAN IP (currently {0})." -f $lanIp)
 
 $existing = Get-Service -Name 'tvnserver' -ErrorAction SilentlyContinue
 if ($existing -and -not (Test-Path -LiteralPath $passwordPath)) {
@@ -58,5 +67,5 @@ if (Test-Path -LiteralPath $passwordPath) {
 }
 
 Write-Host ''
-Write-Host 'Next: in /admin/machines edit this machine and set the VNC target IP to its LAN IPv4 (192.168.1.106).' -ForegroundColor Green
+Write-Host ('Next: in /admin/machines edit this machine and set the VNC target IP to its LAN IPv4 (' +  + ').') -ForegroundColor Green
 Write-Host 'Then use /admin/pc-control -> open screen and enter the VNC password above.' -ForegroundColor Green

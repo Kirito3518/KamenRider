@@ -245,8 +245,9 @@ if ($installMode -eq 'repair-enrollment') {
         try {
             Invoke-AgentVncSetup -InstallerPath $tightVncInstaller -AllowedSourceAddress $vncAllowedSourceAddress -DataDirectory $dataDirectory
         } catch {
-            Write-Warning 'Agent enrollment remains installed, but TightVNC setup failed. VNC may be unavailable; rerun the admin install command to retry.'
-            throw
+            # The Agent is already installed and enrolled: a VNC configuration problem must not fail the install.
+            Write-Warning ('Agent enrollment remains installed, but TightVNC setup did not finish: ' + $_.Exception.Message)
+            Write-Warning 'VNC may be unavailable. Fix the reported problem, then run in an elevated PowerShell: irm "https://kamanriderplay.com/agent/Setup-TightVnc.ps1" | iex'
         }
     } else {
         Write-Warning 'TightVNC setup was skipped because Agent enrollment is still pending. Rerun the admin install command after the Agent reaches the Controller.'
@@ -406,7 +407,13 @@ try {
     }
     if ((Get-AgentVncSetupDecision -EnrollmentStatus $receiptStatus) -eq 'Configure') {
         $vncSetupAttempted = $true
-        Invoke-AgentVncSetup -InstallerPath $tightVncInstaller -AllowedSourceAddress $vncAllowedSourceAddress -DataDirectory $dataDirectory
+        try {
+            Invoke-AgentVncSetup -InstallerPath $tightVncInstaller -AllowedSourceAddress $vncAllowedSourceAddress -DataDirectory $dataDirectory
+        } catch {
+            # VNC is an administrator convenience: never fail an installed and enrolled Agent because of it.
+            Write-Warning ('Agent is installed and enrolled, but TightVNC setup did not finish: ' + $_.Exception.Message)
+            Write-Warning 'VNC may be unavailable. Fix the reported problem, then run in an elevated PowerShell: irm "https://kamanriderplay.com/agent/Setup-TightVnc.ps1" | iex'
+        }
     } else {
         Write-Warning 'TightVNC setup was skipped because Agent enrollment is still pending. Rerun the admin install command after the Agent reaches the Controller.'
     }

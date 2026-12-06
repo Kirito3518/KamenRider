@@ -501,10 +501,31 @@ function Stop-TightVncService {
     throw 'TightVNC Server service did not stop.'
 }
 
-function Assert-TightVncPrivateFirewallEnabled {
+function Ensure-TightVncPrivateFirewallEnabled {
+    # Managed VNC depends on the Windows Firewall Private profile and on a Private-scoped rule.
+    # Fresh rental PCs often arrive with the firewall disabled or the LAN marked Public, so the
+    # installer repairs both instead of refusing to configure VNC.
     $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore -Name Private -ErrorAction Stop)
+    if ($profiles.Count -eq 1 -and -not [bool]$profiles[0].Enabled) {
+        Write-Warning 'The Windows Firewall Private profile was disabled; enabling it for the managed VNC rule.'
+        try { Set-NetFirewallProfile -PolicyStore ActiveStore -Profile Private -Enabled True -ErrorAction Stop } catch { }
+        $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore -Name Private -ErrorAction Stop)
+    }
     if ($profiles.Count -ne 1 -or -not [bool]$profiles[0].Enabled) {
-        throw 'Enable the Windows Firewall Private profile before installing or configuring TightVNC.'
+        throw 'Enable the Windows Firewall Private profile before installing or configuring TightVNC (a policy blocked the automatic change).'
+    }
+    try {
+        $defaultRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+            Sort-Object -Property RouteMetric | Select-Object -First 1
+        if ($defaultRoute) {
+            $connectionProfile = Get-NetConnectionProfile -InterfaceIndex ([int]$defaultRoute.ifIndex) -ErrorAction SilentlyContinue
+            if ($connectionProfile -and [string]$connectionProfile.NetworkCategory -eq 'Public') {
+                Write-Warning ("Network '{0}' is Public; switching it to Private so the managed VNC rule applies." -f $connectionProfile.Name)
+                Set-NetConnectionProfile -InterfaceIndex ([int]$defaultRoute.ifIndex) -NetworkCategory Private -ErrorAction Stop
+            }
+        }
+    } catch {
+        Write-Warning ('The active network profile could not be switched to Private; the VNC rule may not apply. ' + $_.Exception.Message)
     }
 }
 
@@ -630,7 +651,7 @@ if (-not ([Security.Principal.WindowsPrincipal]::new([Security.Principal.Windows
     throw 'Run TightVNC setup from an elevated PowerShell session.'
 }
 if (-not $PSCmdlet.ShouldProcess($script:VncPlan.Firewall.Name, 'Install or repair read-only TightVNC Server and its source-restricted firewall rule')) { return }
-Assert-TightVncPrivateFirewallEnabled
+Ensure-TightVncPrivateFirewallEnabled
 Assert-WindowsInstallerPasswordLoggingSafe
 Assert-TightVncDataDirectory -Path $script:VncPlan.DataDirectory
 $credentialDirectory = Join-Path $script:VncPlan.DataDirectory 'RemoteDesktop'
