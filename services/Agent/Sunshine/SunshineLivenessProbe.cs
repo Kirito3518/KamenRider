@@ -9,6 +9,9 @@ namespace KamanRaider.Agent.Sunshine;
 /// One local probe of the two Sunshine endpoints a renter needs. The web UI probe is
 /// loopback-only and tolerates Sunshine's self-signed certificate; a request can never
 /// leave the machine because the URI host is fixed to 127.0.0.1.
+/// Sunshine builds that enforce API authentication (for example when the fleet credential has
+/// been provisioned into Sunshine itself) reject unauthenticated /api/apps with 401, so the
+/// probe authenticates with the fleet Sunshine credential when one is stored locally.
 /// </summary>
 public sealed record SunshineProbeResult(bool StreamAnswers, bool WebUiAnswers, string? Reason)
 {
@@ -31,9 +34,12 @@ public sealed class SunshineLivenessProbe : ISunshineLivenessProbe, IDisposable
 
     private readonly HttpClient streamHttp;
     private readonly HttpClient webHttp;
+    private readonly Func<SunshineManagementCredential?>? credentialProvider;
 
-    public SunshineLivenessProbe(TimeSpan? timeout = null, HttpMessageHandler? streamHandler = null, HttpMessageHandler? webHandler = null)
+    public SunshineLivenessProbe(TimeSpan? timeout = null, HttpMessageHandler? streamHandler = null, HttpMessageHandler? webHandler = null,
+        Func<SunshineManagementCredential?>? credentialProvider = null)
     {
+        this.credentialProvider = credentialProvider;
         streamHttp = new HttpClient(streamHandler ?? new HttpClientHandler())
         {
             Timeout = timeout ?? TimeSpan.FromSeconds(5),
@@ -96,6 +102,12 @@ public sealed class SunshineLivenessProbe : ISunshineLivenessProbe, IDisposable
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"https://127.0.0.1:{port}/api/apps");
+            var credential = TryReadCredential();
+            if (credential is not null)
+            {
+                var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{credential.UserName}:{credential.Password}"));
+                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", token);
+            }
             using var response = await webHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 return new(false, ReasonWebUiUnauthorized);
@@ -118,6 +130,22 @@ public sealed class SunshineLivenessProbe : ISunshineLivenessProbe, IDisposable
     }
 
     private sealed record WebProbe(bool Answers, string? Reason);
+
+    /// <summary>The fleet credential is optional: builds that trust loopback need no Authorization header.</summary>
+    private SunshineManagementCredential? TryReadCredential()
+    {
+        if (credentialProvider is null) return null;
+        try
+        {
+            var credential = credentialProvider();
+            return credential is null || string.IsNullOrWhiteSpace(credential.UserName) ? null : credential;
+        }
+        catch (Exception)
+        {
+            // A broken credential store must not turn the liveness probe into a crash loop.
+            return null;
+        }
+    }
 
     public void Dispose()
     {

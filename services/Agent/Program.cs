@@ -55,8 +55,18 @@ public static class AgentHost
         builder.Services.AddSingleton<KamanRaider.Agent.Leases.IBootClock, KamanRaider.Agent.Leases.WindowsBootClock>();
 
         // 0jay-style Sunshine control: local REST only. Liveness of the two Sunshine endpoints
-        // decides readiness; pairing/unpairing is the only stream gate.
-        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshineLivenessProbe, KamanRaider.Agent.Sunshine.SunshineLivenessProbe>();
+        // decides readiness; pairing/unpairing is the only stream gate. The probe authenticates
+        // with the fleet Sunshine credential when one is stored, because Sunshine builds that
+        // enforce API authentication reject unauthenticated /api/apps even on loopback.
+        builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshineLivenessProbe>(sp =>
+        {
+            var credentialStore = sp.GetRequiredService<KamanRaider.Agent.Sunshine.WindowsSunshineCredentialStore>();
+            return new KamanRaider.Agent.Sunshine.SunshineLivenessProbe(credentialProvider: () =>
+            {
+                try { return credentialStore.Load(); }
+                catch (Exception) { return null; }
+            });
+        });
         builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.SunshineLivenessMonitor>();
         builder.Services.AddSingleton<KamanRaider.Agent.Sunshine.ISunshineLiveness>(sp =>
             sp.GetRequiredService<KamanRaider.Agent.Sunshine.SunshineLivenessMonitor>());
