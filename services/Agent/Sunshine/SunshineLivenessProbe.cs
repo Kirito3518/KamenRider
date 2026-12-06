@@ -109,8 +109,11 @@ public sealed class SunshineLivenessProbe : ISunshineLivenessProbe, IDisposable
                 request.Headers.Authorization = new AuthenticationHeaderValue("Basic", token);
             }
             using var response = await webHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            // 401/403 proves the web UI is up and enforcing authentication. Readiness must not fail
+            // because Sunshine has its own credentials configured: the stream side is what a renter
+            // needs, and management calls authenticate with the fleet credential separately.
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                return new(false, ReasonWebUiUnauthorized);
+                return new(true, ReasonWebUiUnauthorized);
             if ((int)response.StatusCode is >= 300 and < 400)
             {
                 var location = response.Headers.Location?.ToString() ?? "";
