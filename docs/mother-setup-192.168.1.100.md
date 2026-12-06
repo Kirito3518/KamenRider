@@ -404,13 +404,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\agent\dev\Configur
 
 
 ### Controller restart / reboot แล้ว Agent sync ไม่ได้ (409)
-Controller ออกแบบให้ **restart ทุกครั้งที่ยังมี DB เดิม → เข้า global restore quarantine** (sync 409, เช่า/สั่งงานไม่ได้) จนกว่าจะมี independent restore history
-วิธีกู้ให้เร็ว (บนเครื่องแม่ elevated):
+Controller ออกแบบให้ **restart ทุกครั้งที่ยังมี DB เดิม → เข้า global restore quarantine** (sync 409, เช่า/สั่งงานไม่ได้)
+มี 2 ทางเลือก:
+
+**A) เก็บข้อมูลเครื่องไว้ (แนะนำ)** — acknowledge การ restart โดยไม่ล้าง DB:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\KamenRaider\mother\Acknowledge-ControllerRestart.ps1
+```
+สคริปต์จะสำรอง DB (verified online backup) → เคลียร์ quarantine บน DB จริง → machine list ยังอยู่ครบ, Agent sync กลับมาภายในไม่กี่วินาที (เฉพาะกรณี restart/ไฟดับ ไม่ใช่ restore/rollback)
+
+**B) ล้าง DB เริ่มใหม่** (ถ้า DB เสียหรือต้องการเริ่มสะอาด):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\KamenRaider\mother\Reset-ControllerDatabase.ps1
 ```
-สคริปต์จะ archive DB เดิมไว้ที่ `C:\KamenRaider\db-archive\<เวลา>-manual-reset` แล้ว start Controller ใหม่ด้วย DB ว่าง (quarantine=0)
-หลังกู้: ขอ install command ใหม่จาก `/admin/machines` แล้วติดตั้งซ้ำบนเครื่องลูก (ตอบ `y`) — identity เดิมจะถูกเก็บไว้ ทำให้เว็บอัปเดตเครื่องเดิมไม่สร้างซ้ำ
+สคริปต์จะ archive DB ไว้ที่ `C:\KamenRaider\db-archive\<เวลา>-manual-reset` แล้ว start Controller ใหม่ด้วย DB ว่าง (quarantine=0) — แต่ **machine list หาย** ต้องขอ install command ใหม่และติดตั้งซ้ำเครื่องลูก (ตอบ `y`; identity เดิมถูกเก็บทำให้เว็บอัปเดตเครื่องเดิม)
 ### Agent sync 409 / quarantine
 อย่าใช้ DB ที่แนบมากับ repo — ให้ Bootstrap archive แล้วปล่อยให้ Controller สร้าง DB ใหม่ (หัวข้อ 6)
 

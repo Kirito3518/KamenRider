@@ -19,10 +19,21 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path,
+    [string]$RepoRoot = '',
     [string]$ArchiveRoot = 'C:\KamenRaider\db-archive'
 )
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+    $derived = ''
+    try { $derived = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path } catch { }
+    if ($derived -and (Test-Path -LiteralPath (Join-Path $derived '.env.local') -PathType Leaf)) {
+        $RepoRoot = $derived
+    } elseif (Test-Path -LiteralPath 'C:\Users\PC\Desktop\KamenRider\.env.local' -PathType Leaf) {
+        $RepoRoot = 'C:\Users\PC\Desktop\KamenRider'
+    } else {
+        throw 'Pass -RepoRoot with the clone that contains .env.local.'
+    }
+}
 $envFile = Join-Path $RepoRoot '.env.local'
 if (-not (Test-Path -LiteralPath $envFile -PathType Leaf)) { throw "Missing .env.local under '$RepoRoot'." }
 $map = @{}
