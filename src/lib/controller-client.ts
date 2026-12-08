@@ -72,7 +72,16 @@ export async function controllerRequest<T>(
         safeRecoveryHead,
       );
     }
-    return (await response.json()) as T;
+    // Some Controller endpoints legitimately answer 200 with an empty body (for example a
+    // pending pairing offer when the Agent has no slot yet). response.json() throws on an
+    // empty body and used to surface that as a fake "Controller unavailable" 503.
+    const text = await response.text();
+    if (!text.trim()) return null as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new ControllerError(503);
+    }
   } catch (error) {
     if (error instanceof ControllerError) throw error;
     throw new ControllerError(503);
