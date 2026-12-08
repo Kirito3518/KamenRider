@@ -21,6 +21,7 @@ const BANKS = [
   { key: "ktb", code: "006", name: "ธนาคารกรุงไทย", color: "#1ba5e1" },
   { key: "tmb", code: "011", name: "ธนาคารทหารไทยธนชาต", color: "#1279be" },
   { key: "scb", code: "014", name: "ธนาคารไทยพาณิชย์", color: "#4e2e7f" },
+  { key: "uob", code: "024", name: "ธนาคารยูโอบี", color: "#e4002b" },
   { key: "bay", code: "025", name: "ธนาคารกรุงศรีอยุธยา", color: "#fec43b" },
   { key: "gsb", code: "030", name: "ธนาคารออมสิน", color: "#eb198d" },
   { key: "kk", code: "069", name: "ธนาคารเกียรตินาคินภัทร", color: "#199cc5" },
