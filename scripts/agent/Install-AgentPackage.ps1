@@ -45,6 +45,20 @@ function Invoke-AgentVncSetup {
     & $installerBlock -AllowedSourceAddress $AllowedSourceAddress -DataDirectory $DataDirectory -Confirm:$false
 }
 
+function Disable-AgentHostSleep {
+    # A rental PC must stay reachable: if Windows sleeps, the Agent heartbeat goes stale and the
+    # Admin cannot open the VNC screen. Disable standby/hibernate on AC as part of every install.
+    try {
+        $powercfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
+        if (-not (Test-Path -LiteralPath $powercfg -PathType Leaf)) { return }
+        & $powercfg /change standby-timeout-ac 0 2>&1 | Out-Null
+        & $powercfg /change hibernate-timeout-ac 0 2>&1 | Out-Null
+        & $powercfg /hibernate off 2>&1 | Out-Null
+        Write-Output 'Power settings: standby and hibernation disabled on AC power so this PC stays reachable.'
+    } catch {
+        Write-Warning ('Power settings could not be changed automatically: ' + $_.Exception.Message)
+    }
+}
 function Open-AgentInstallReturnPage {
     param([string]$Url)
     if ($Url) {
@@ -252,6 +266,7 @@ if ($installMode -eq 'repair-enrollment') {
     } else {
         Write-Warning 'TightVNC setup was skipped because Agent enrollment is still pending. Rerun the admin install command after the Agent reaches the Controller.'
     }
+    Disable-AgentHostSleep
     Open-AgentInstallReturnPage -Url $returnUrlNormalized
     return
 }
@@ -417,6 +432,7 @@ try {
     } else {
         Write-Warning 'TightVNC setup was skipped because Agent enrollment is still pending. Rerun the admin install command after the Agent reaches the Controller.'
     }
+    Disable-AgentHostSleep
     Open-AgentInstallReturnPage -Url $returnUrlNormalized
     Write-Output "Agent service installed and started with automatic startup. Data directory: $dataDirectory"
 } catch {
