@@ -42,7 +42,13 @@ public sealed class LeaseEnforcer(LeaseStore store,TimeProvider time,IBootClock 
  public async Task<bool> CanPrepareMachineAsync(CommandEnvelope command,CancellationToken ct){await commands.WaitAsync(ct);try{await InitializeCoreAsync(ct);lock(state)return !IsMaintenanceFenceHeld()&&fault is null&&command.Type=="PrepareMachine"&&command.LeaseRevision>0&&!string.IsNullOrWhiteSpace(command.RentalId)&&command.BootId==boot.BootId&&command.ValidUntilUtc>EffectiveNow()&&current is null&&pendingInitial is null;}finally{commands.Release();}}
  public async Task InitializeAsync(CancellationToken ct){await commands.WaitAsync(ct);try{await InitializeCoreAsync(ct);}finally{commands.Release();}}
  private async Task InitializeCoreAsync(CancellationToken ct){if(initialized)return;
-  try{var loaded=await store.LoadAsync(ct);
+  try{
+   // A previous process requested shutdown. Fast Startup/hibernate keeps the same Windows BootId,
+   // so a lease file that survived that forced shutdown would otherwise be enforced again on the
+   // next power-on and shut the machine down in a loop. Consume the marker and drop the stale lease.
+   var shutdownPending=store.ConsumeShutdownIntent();
+   if(shutdownPending){try{await store.ClearAsync(ct);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){/* marker consumed; retry next start */}}
+   var loaded=shutdownPending?null:await store.LoadAsync(ct);
    lock(state){current=loaded;requiresControllerTime=loaded is not null;recoveryDeadline=loaded?.RecoveryDeadlineUptimeMilliseconds;if(loaded is {} s&&(s.BootId!=boot.BootId||s.Revision<=0||s.DeadlineUptimeMilliseconds<=0||string.IsNullOrWhiteSpace(s.LastCommandId)))fault="ReconciliationRequired";initialized=true;}
   }catch(Exception ex) when(ex is IOException or JsonException or UnauthorizedAccessException){lock(state){fault="LeaseStorageFailed";initialized=true;}}
  }
@@ -104,24 +110,32 @@ private DateTimeOffset EffectiveNow(){var now=time.GetUtcNow();if(serverTime is 
   // cleanup must not strand the lease or money, and shutdown still proceeds; boot cleanup retries it.
   await ClearStreamAccessAsync(ct);
   lock(state){if(!ReferenceEquals(current,target)||fault is not null||IsMaintenanceFenceHeld()||command.ValidUntilUtc<=EffectiveNow())return failed;}
-  // Power off only after the stream was cut. A failed shutdown request must not leave the lease in
-  // a state where the Controller could hand the machine to a new renter, so the result stays failed
-  // with a stable code (never exception text) even though the local lease is cleared below anyway.
+  // Persist the shutdown intent and clear the local lease BEFORE requesting the forced shutdown:
+  // shutdown /s /f /t 0 can kill this process mid-write, and Fast Startup/hibernate keeps the same
+  // Windows BootId, so a surviving expired lease would shut the machine down on every power-on.
+  var cleared=true;
+  try{await store.MarkShutdownRequestedAsync(boot.BootId,ct);await store.ClearAsync(ct);}
+  catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){cleared=false;}
+  lock(state){if(ReferenceEquals(current,target)&&boot.BootId==target.BootId){current=null;pendingInitial=null;fault=cleared?null:"LeaseStorageFailed";requiresControllerTime=false;controllerTimeObserved=false;importSaved=false;recoveryDeadline=null;serverTime=null;serverUptime=0;confirmed=false;shutdownState=0;initialized=true;}}
+  // Power off only after the stream was cut and the lease file is gone. A failed shutdown request
+  // must not leave the lease in a state where the Controller could hand the machine to a new renter.
   var shutdownAccepted=true;
   try{await shutdown.RequestImmediateShutdownAsync(ct);}
   catch(OperationCanceledException) when(ct.IsCancellationRequested){throw;}
   catch{shutdownAccepted=false;}
-  try{await store.ClearAsync(ct);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){lock(state){fault="LeaseStorageFailed";}return failed;}
-  lock(state){
-   if(!ReferenceEquals(current,target)||boot.BootId!=target.BootId)return failed;
-   current=null;pendingInitial=null;fault=null;requiresControllerTime=false;controllerTimeObserved=false;importSaved=false;recoveryDeadline=null;serverTime=null;serverUptime=0;confirmed=false;shutdownState=0;initialized=true;
-   return shutdownAccepted?new(command.CommandId,"applied",command.LeaseRevision):new(command.CommandId,"failed",command.LeaseRevision,"ShutdownFailed");
-  }
+  return shutdownAccepted&&cleared
+   ?new(command.CommandId,"applied",command.LeaseRevision)
+   :new(command.CommandId,"failed",command.LeaseRevision,cleared?"ShutdownFailed":"LeaseStorageFailed");
  }finally{commands.Release();}}
  public async Task<CommandResult> ShutdownMachineAsync(CommandEnvelope command,CancellationToken ct){await commands.WaitAsync(ct);try{
   await InitializeCoreAsync(ct);var failed=new CommandResult(command.CommandId,"failed",command.LeaseRevision,"ShutdownRejected");
   if(IsMaintenanceFenceHeld()||command.Type!="ShutdownMachine"||command.BootId!=boot.BootId||!string.IsNullOrWhiteSpace(command.RentalId)||command.LeaseRevision!=0||command.ValidUntilUtc<=EffectiveNow())return failed;
   await ClearStreamAccessAsync(ct);
+  // Clear the local lease and persist the shutdown intent before the forced power-off so a fast
+  // startup resume cannot enforce the old lease again.
+  try{await store.MarkShutdownRequestedAsync(boot.BootId,ct);await store.ClearAsync(ct);}
+  catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){return failed;}
+  lock(state){current=null;pendingInitial=null;fault=null;requiresControllerTime=false;controllerTimeObserved=false;importSaved=false;recoveryDeadline=null;serverTime=null;serverUptime=0;confirmed=false;shutdownState=0;initialized=true;}
   try{await shutdown.RequestImmediateShutdownAsync(ct);return new(command.CommandId,"applied",command.LeaseRevision);}
   catch(OperationCanceledException) when(ct.IsCancellationRequested){throw;}
   catch{return failed;}
@@ -169,7 +183,13 @@ private DateTimeOffset EffectiveNow(){var now=time.GetUtcNow();if(serverTime is 
   // Cut the stream first (unpair-all) while the machine is still up; shutdown follows immediately
   // and does not wait for the cleanup to finish.
   if(Interlocked.CompareExchange(ref expiryCleanupInFlight,1,0)==0)_=ClearAfterExpiryAsync();
-  if(Interlocked.CompareExchange(ref shutdownState,1,0)==0){try{await shutdown.RequestImmediateShutdownAsync(ct);Volatile.Write(ref shutdownState,2);lock(state){fault="ShutdownRequested";}}catch(Exception ex) when(ex is not OperationCanceledException){Volatile.Write(ref shutdownState,0);lock(state){fault="ShutdownFailed";}}}
+  if(Interlocked.CompareExchange(ref shutdownState,1,0)==0){
+   // A local expiry powers the machine off. Persist the shutdown intent and drop the lease first so
+   // a Fast Startup/hibernate resume (same BootId) cannot enforce the expired lease again.
+   try{await store.MarkShutdownRequestedAsync(boot.BootId,ct);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){}
+   try{await store.ClearAsync(ct);lock(state){current=null;pendingInitial=null;}}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){}
+   try{await shutdown.RequestImmediateShutdownAsync(ct);Volatile.Write(ref shutdownState,2);lock(state){fault="ShutdownRequested";}}catch(Exception ex) when(ex is not OperationCanceledException){Volatile.Write(ref shutdownState,0);lock(state){fault="ShutdownFailed";}}
+  }
  }
  private long EnforcementDeadline(LeaseSnapshot snapshot)=>recoveryDeadline is {} guard?Math.Min(guard,snapshot.DeadlineUptimeMilliseconds):snapshot.DeadlineUptimeMilliseconds;
  private async Task ClearAfterExpiryAsync(){try{await ClearStreamAccessAsync(CancellationToken.None);}catch(Exception){lock(state){confirmed=false;}}finally{Volatile.Write(ref expiryCleanupInFlight,0);}}
