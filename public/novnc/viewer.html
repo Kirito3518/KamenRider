@@ -66,7 +66,7 @@
       // outside the local private data directory. Machines provisioned before 2026-11-21 kept a
       // random per-machine password, so a rejected managed password must not end the session:
       // the Admin can supply that machine's password in the overlay below and retry.
-      const managedVncPassword = "KamenVNC";
+      const managedVncPassword = "kamenvnc";
       const ticketPattern = /^[A-Za-z0-9_-]{43}$/;
       const ticketWaitMs = 12000;
 
@@ -174,7 +174,7 @@
         authFailed = true;
         passwordHint.textContent = passwordAttempted
           ? "รหัสผ่านที่กรอกยังใช้ไม่ได้ กรอกรหัสผ่าน VNC ของเครื่องนี้อีกครั้ง (รหัสผ่านจะไม่ถูกบันทึกหรือส่งออกจากหน้านี้)"
-          : "รหัสผ่านกลาง KamenVNC ใช้ไม่ได้กับเครื่องนี้ เครื่องที่ติดตั้งก่อน 2026-11-21 ใช้รหัสผ่านเฉพาะเครื่อง กรอกรหัสผ่าน VNC ของเครื่องนี้เพื่อลองใหม่ (รหัสผ่านจะไม่ถูกบันทึกหรือส่งออกจากหน้านี้)";
+          : "รหัสผ่านกลาง kamenvnc ใช้ไม่ได้กับเครื่องนี้ เครื่องที่ติดตั้งก่อน 2026-11-21 ใช้รหัสผ่านเฉพาะเครื่อง กรอกรหัสผ่าน VNC ของเครื่องนี้เพื่อลองใหม่ (รหัสผ่านจะไม่ถูกบันทึกหรือส่งออกจากหน้านี้)";
         setStatus("VNC ปฏิเสธการยืนยันตัวตน — กรอกรหัสผ่านของเครื่องนี้");
         promptForm.hidden = false;
         passwordInput.value = "";
