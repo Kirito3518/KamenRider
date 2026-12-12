@@ -137,7 +137,7 @@ test("real credential/session lifecycle and account boundaries", async () => {
       const html = await response.text();
       assert.equal(response.status, 200, `${path} must open for admin`);
       assert.ok(!html.includes("NEXT_REDIRECT"));
-      assert.ok(html.includes("KamanRaiderPlay Admin"));
+      assert.ok(html.includes("KamanRiderPlay Admin"));
       if (path === "/admin/users") {
         assert.ok(html.includes(user.email));
         assert.ok(html.includes("รายชื่อสมาชิกและการจัดการบัญชี"), "member table must render without streaming errors");

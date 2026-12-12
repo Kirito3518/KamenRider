@@ -5,7 +5,7 @@ import { requireAdminSession } from "@/lib/session";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "ตั้งค่าการเข้าสู่ระบบ | KamanRaiderPlay",
+  title: "ตั้งค่าการเข้าสู่ระบบ | KamanRiderPlay",
   robots: { index: false, follow: false },
 };
 

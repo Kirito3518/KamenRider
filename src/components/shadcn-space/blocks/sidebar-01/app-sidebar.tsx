@@ -5,13 +5,13 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { NavMain } from "@/components/shadcn-space/blocks/sidebar-01/nav-main";
 
-// Adapted from @shadcn-space/sidebar-01 for KamanRaiderPlay.
+// Adapted from @shadcn-space/sidebar-01 for KamanRiderPlay.
 export function AppSidebar() {
   return <Sidebar collapsible="icon">
     <SidebarHeader className="py-5"><SidebarMenu><SidebarMenuItem>
-      <Link href="/admin" aria-label="KamanRaiderPlay Admin" className="flex items-center gap-3 overflow-hidden px-2">
+      <Link href="/admin" aria-label="KamanRiderPlay Admin" className="flex items-center gap-3 overflow-hidden px-2">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Monitor className="size-5" /></span>
-        <span className="flex flex-col truncate group-data-[collapsible=icon]:hidden"><span className="text-sm font-semibold">KamanRaiderPlay</span><span className="text-xs text-muted-foreground">ระบบผู้ดูแล</span></span>
+        <span className="flex flex-col truncate group-data-[collapsible=icon]:hidden"><span className="text-sm font-semibold">KamanRiderPlay</span><span className="text-xs text-muted-foreground">ระบบผู้ดูแล</span></span>
       </Link>
     </SidebarMenuItem></SidebarMenu></SidebarHeader>
     <SidebarContent><ScrollArea className="h-full"><nav aria-label="เมนูผู้ดูแล">

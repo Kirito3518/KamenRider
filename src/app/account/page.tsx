@@ -6,7 +6,7 @@ import { AccountSettings } from "@/components/auth/account-settings";
 import { Navbar } from "@/components/ui/layout/Navbar";
 import { Footer } from "@/components/ui/layout/Footer";
 import { AccountPageSkeleton } from "@/components/loading";
-export const metadata = { title: "บัญชีของฉัน | KamanRaiderPlay" };
+export const metadata = { title: "บัญชีของฉัน | KamanRiderPlay" };
 
 async function Account() {
   const session = await requireSession();

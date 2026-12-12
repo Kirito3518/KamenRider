@@ -91,7 +91,7 @@ function initialize() {
   ensureAuthProviderSettingsSchema(database);
   const socialProviders = resolveSocialProviders(database);
   const options = {
-    appName: "KamanRaiderPlay",
+    appName: "KamanRiderPlay",
     baseURL,
     secret,
     database,

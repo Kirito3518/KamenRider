@@ -5,7 +5,7 @@ import { HistoryPageSkeleton } from "@/components/loading";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "ประวัติการใช้งาน | KamanRaiderPlay",
+  title: "ประวัติการใช้งาน | KamanRiderPlay",
   description: "ดูประวัติการเติมเงินและประวัติการเช่าเครื่องของคุณ",
 };
 

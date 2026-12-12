@@ -20,7 +20,7 @@ export default function HomePage() {
         <section className="flex min-h-[calc(100dvh-72px)] items-center justify-center px-5 pb-[75px] text-center sm:min-h-[calc(100dvh-82px)] sm:px-6 sm:pb-[100px]">
           <div className="w-full">
             <h1 data-hero-reveal className="text-[clamp(35px,9vw,48px)] leading-[1.15] font-bold tracking-[-0.055em] sm:text-[clamp(42px,5vw,68px)]">
-              <span className="text-primary">KamanRaiderPlay</span>
+              <span className="text-primary">KamanRiderPlay</span>
               <br />
               เช่าคอมง่าย เล่นได้ทุกที่
             </h1>

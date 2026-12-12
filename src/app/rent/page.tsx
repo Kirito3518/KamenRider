@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { RentalBrowser } from "@/components/rent/rental-browser";
 
 export const metadata: Metadata = {
-  title: "เช่าคอมพิวเตอร์ | KamanRaiderPlay",
+  title: "เช่าคอมพิวเตอร์ | KamanRiderPlay",
   description: "เลือกเครื่องคอมพิวเตอร์ตามสเปก ราคา และสถานะที่คุณต้องการ",
 };
 

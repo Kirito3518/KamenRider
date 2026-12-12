@@ -15,9 +15,9 @@ export function Footer() {
       <div data-scroll-reveal className="mx-auto max-w-6xl">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="KamanRaiderPlay หน้าแรก">
+            <Link href="/" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="KamanRiderPlay หน้าแรก">
               <Monitor className="size-5 text-primary" />
-              <span>KamanRaider<span className="text-primary">Play</span></span>
+              <span>KamanRider<span className="text-primary">Play</span></span>
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">เช่าคอมง่าย เล่นได้ทุกที่ ในแบบของคุณ</p>
           </div>
@@ -28,7 +28,7 @@ export function Footer() {
           </nav>
         </div>
         <div className="mt-10 flex flex-col justify-between gap-3 text-xs text-muted-foreground sm:mt-12 sm:flex-row sm:items-center sm:text-sm">
-          <p>© 2026 KamanRaiderPlay</p>
+          <p>© 2026 KamanRiderPlay</p>
           <p className="flex items-center gap-1.5">
             Made with <span className="text-primary">♥</span> by
             <a href="https://www.asynx.me/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-sm font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
