@@ -210,13 +210,19 @@
         if (!data || typeof data !== "object") return;
 
         if (data.type === "kr-vnc-connect") {
-          if (started) return;
+          if (started) {
+            // The parent retries the handshake until it is acknowledged; a repeat connect after
+            // this viewer started is harmless, acknowledge it so the retry loop stops.
+            window.parent.postMessage({ type: "kr-vnc-accepted" }, window.location.origin);
+            return;
+          }
           const payload = validConnectPayload(data);
           if (!payload) {
             setStatus("ข้อมูลเชื่อมต่อ VNC ไม่ถูกต้อง");
             return;
           }
           connect(payload);
+          window.parent.postMessage({ type: "kr-vnc-accepted" }, window.location.origin);
         } else if (data.type === "kr-vnc-reconnect") {
           if (!started || !pendingTicket) return;
           const payload = validConnectPayload(data);

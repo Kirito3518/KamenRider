@@ -55,7 +55,9 @@ export function PcControl() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busyMachine, setBusyMachine] = useState<string | null>(null);
-  const [vncTarget, setVncTarget] = useState<PcControlMachine | null>(null);
+  // Keep only the machine id: the dialog renders from the live polled snapshot, so the "Agent
+  // offline" banner reflects the latest heartbeat instead of a snapshot frozen when it opened.
+  const [vncTargetId, setVncTargetId] = useState<string | null>(null);
   const [pairTarget, setPairTarget] = useState<PcControlMachine | null>(null);
   const [timeTarget, setTimeTarget] = useState<PcControlMachine | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
@@ -189,6 +191,9 @@ export function PcControl() {
   }
 
   const machines = snapshot?.machines ?? [];
+  const vncMachine = vncTargetId
+    ? (machines.find((machine) => machine.machineId === vncTargetId) ?? null)
+    : null;
 
   return (
     <AdminPage>
@@ -263,7 +268,7 @@ export function PcControl() {
               now={now}
               busy={busyMachine === machine.machineId}
               onWake={() => void wake(machine)}
-              onOpenVnc={() => setVncTarget(machine)}
+              onOpenVnc={() => setVncTargetId(machine.machineId)}
               onPair={() => setPairTarget(machine)}
               onTime={() => setTimeTarget(machine)}
               onAddTime={() => void adjustTime(machine, 3600)}
@@ -303,10 +308,10 @@ export function PcControl() {
         }}
       />
       <PcControlVncDialog
-        key={"vnc:" + (vncTarget?.machineId ?? "closed")}
-        machine={vncTarget}
+        key={"vnc:" + (vncMachine?.machineId ?? "closed")}
+        machine={vncMachine}
         now={now}
-        onClose={() => setVncTarget(null)}
+        onClose={() => setVncTargetId(null)}
       />
     </AdminPage>
   );

@@ -31,6 +31,12 @@ export function PcControlVnc({ machineId, onClose }: { machineId: string; onClos
   const requestGeneration = useRef(0);
   const ticketRef = useRef<Ticket | null>(null);
   const refreshInFlight = useRef(false);
+  // The viewer posts kr-vnc-ready exactly once and only then accepts kr-vnc-connect. Posting the
+  // handshake only from iframe.onLoad used to lose the message whenever the first load event was
+  // not the viewer document (or arrived before the viewer registered its listener), leaving the
+  // iframe stuck on "กำลังเตรียมการเชื่อมต่อ…" forever. The handshake is now repeated until the
+  // viewer acknowledges it.
+  const acceptedRef = useRef(false);
 
   const issueTicket = useCallback(async () => {
     const response = await fetch("/api/admin/vnc-ticket", {
@@ -62,6 +68,7 @@ export function PcControlVnc({ machineId, onClose }: { machineId: string; onClos
     const generation = requestGeneration.current + 1;
     requestGeneration.current = generation;
     ticketRef.current = null;
+    acceptedRef.current = false;
     setBusy(true);
     setError("");
     setTicket(null);
@@ -121,6 +128,55 @@ export function PcControlVnc({ machineId, onClose }: { machineId: string; onClos
     }
   }, [issueTicket]);
 
+  /**
+   * Hand the viewer the single-use ticket. Called from iframe.onLoad and retried until the viewer
+   * acknowledges with kr-vnc-accepted, so a lost postMessage cannot strand the dialog. The viewer
+   * ignores a repeat connect after it started, and still acknowledges it.
+   */
+  const sendConnect = useCallback((issued?: Ticket) => {
+    const current = issued ?? ticketRef.current;
+    const target = frame.current?.contentWindow;
+    if (!current || !target) return;
+    const deadline = Date.parse(current.expiresAtUtc);
+    if (!Number.isFinite(deadline) || deadline <= Date.now()) return;
+    connectSent.current = true;
+    target.postMessage(
+      {
+        type: "kr-vnc-connect",
+        ticket: current.ticket,
+        webSocketUrl: current.webSocketUrl,
+      },
+      window.location.origin,
+    );
+  }, []);
+
+  /**
+   * Retry the handshake until the viewer accepts it. This is the safety net for the messaging
+   * race that made "playing" the ticket a no-op before: the ticket was issued but the WebSocket
+   * handshake never reached the Controller.
+   */
+  useEffect(() => {
+    if (!ticket) return;
+    acceptedRef.current = false;
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      if (acceptedRef.current) {
+        window.clearInterval(timer);
+        return;
+      }
+      attempts += 1;
+      if (attempts > 30) {
+        window.clearInterval(timer);
+        const message = "ตัวแสดงหน้าจอไม่ตอบสนองการเชื่อมต่อ กรุณาปิดจอแล้วเปิดใหม่";
+        setStatus(message);
+        setError(message);
+        return;
+      }
+      sendConnect(ticket);
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [ticket, sendConnect]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => void start(), 0);
     return () => {
@@ -133,14 +189,20 @@ export function PcControlVnc({ machineId, onClose }: { machineId: string; onClos
     function receive(event: MessageEvent) {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow)
         return;
-      if (event.data?.type === "kr-vnc-ready") setStatus("เชื่อมต่อจอแล้ว (อ่านอย่างเดียว)");
-      else if (event.data?.type === "kr-vnc-status" && typeof event.data.message === "string")
+      if (event.data?.type === "kr-vnc-ready") {
+        setStatus("โหลดตัวแสดงหน้าจอแล้ว กำลังเชื่อมต่อ…");
+        // The viewer is ready now; this is the earliest safe moment to hand it the ticket.
+        sendConnect();
+      } else if (event.data?.type === "kr-vnc-accepted") {
+        acceptedRef.current = true;
+        setStatus("กำลังเชื่อมต่อ…");
+      } else if (event.data?.type === "kr-vnc-status" && typeof event.data.message === "string")
         setStatus(event.data.message.slice(0, 200));
       else if (event.data?.type === "kr-vnc-need-ticket") void refreshTicket();
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [refreshTicket]);
+  }, [refreshTicket, sendConnect]);
 
   /**
    * A ticket only authorises a NEW WebSocket handshake and expires after ~60 s. The Controller
@@ -152,7 +214,7 @@ export function PcControlVnc({ machineId, onClose }: { machineId: string; onClos
     if (!ticket) return;
     const deadline = Date.parse(ticket.expiresAtUtc);
     const timer = window.setTimeout(() => {
-      if (connectSent.current) return;
+      if (connectSent.current || acceptedRef.current) return;
       ticketRef.current = null;
       setTicket(null);
       setBusy(false);
@@ -196,30 +258,9 @@ export function PcControlVnc({ machineId, onClose }: { machineId: string; onClos
           referrerPolicy="no-referrer"
           className="aspect-video w-full rounded-xl border border-border bg-background"
           onLoad={() => {
-            if (connectSent.current) return;
-            const current = ticketRef.current;
-            if (!current) return;
-            const deadline = Date.parse(current.expiresAtUtc);
-            if (!Number.isFinite(deadline) || deadline <= Date.now()) {
-              ticketRef.current = null;
-              setTicket(null);
-              setBusy(false);
-              const message = "ตั๋ว VNC หมดอายุแล้ว กรุณาขอตั๋วใหม่";
-              setStatus(message);
-              setError(message);
-              return;
-            }
-            const target = frame.current?.contentWindow;
-            if (!target) return;
-            connectSent.current = true;
-            target.postMessage(
-              {
-                type: "kr-vnc-connect",
-                ticket: current.ticket,
-                webSocketUrl: current.webSocketUrl,
-              },
-              window.location.origin,
-            );
+            // Fallback for browsers where the ready message is delayed; the retry effect calls
+            // this again until the viewer acknowledges.
+            sendConnect();
           }}
         />
       ) : null}
