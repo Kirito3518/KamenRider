@@ -507,6 +507,27 @@ public sealed class ParsecTests
         connection.Open();
         return connection;
     }
+
+    [Fact]
+    public async Task ParsecCannotStartDuringTheBootGrace()
+    {
+        using var fixture = new LeaseFixture();
+        var lease = await fixture.Activate(await fixture.Create());
+        fixture.Db.Update("pc", new MachineUpdate("PC", 500, 1, 2) { ParsecEnabled = true },
+            fixture.Db.List().Single(m => m.MachineId == "pc").ConfigRevision);
+        fixture.Db.Sync("pc", ReadyWithCapability(fixture, Capability()));
+        // The Agent is booted and reports the capability, but starts_at is still in the future.
+        Assert.False(fixture.Db.GetLeaseParsecState(lease.Id, "alice").Available);
+        Assert.Throws<InvalidOperationException>(() => fixture.Db.QueueParsecAttempt(lease.Id, "alice",
+            new ParsecAttemptRequest("alice", "idem-grace", SealedSecret())));
+
+        fixture.Time.Now = lease.StartsAtUtc!.Value;
+        fixture.Db.Sync("pc", ReadyWithCapability(fixture, Capability()));
+        Assert.True(fixture.Db.GetLeaseParsecState(lease.Id, "alice").Available);
+        var attempt = fixture.Db.QueueParsecAttempt(lease.Id, "alice",
+            new ParsecAttemptRequest("alice", "idem-grace", SealedSecret()));
+        Assert.Equal("queued", attempt.State);
+    }
 }
 
 /// <summary>Mirrors the Controller's Parsec attempt window without exposing internals.</summary>

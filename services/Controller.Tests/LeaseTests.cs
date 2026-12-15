@@ -86,7 +86,17 @@ public sealed class LeaseFixture : IDisposable {
         Sync(boot);
         return (await Leases.GetLeaseAsync(lease.Id,default))!;
     }
-    public async Task<LeaseDto> Active() { ForceMachineOffline(); Time.Now=Time.Now.AddSeconds(21); return await Activate(await Create()); }
+    /// <summary>
+    /// Activates a lease the way a real power-on does and then moves the clock to the end of the
+    /// silent boot grace (starts_at), which is the first moment pairing/Parsec may open. Tests that
+    /// inspect the grace itself use <see cref="Activate"/> instead.
+    /// </summary>
+    public async Task<LeaseDto> Active() {
+        ForceMachineOffline(); Time.Now=Time.Now.AddSeconds(21);
+        var active=await Activate(await Create());
+        Time.Now=active.StartsAtUtc!.Value;
+        return active;
+    }
     public void ForceMachineOffline() {
         using var connection=new SqliteConnection("Data Source="+Path+";Pooling=False");connection.Open();
         using var command=connection.CreateCommand();
@@ -138,25 +148,29 @@ public class LeaseTests {
         await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Create());
     }
 
-    [Fact] public async Task PowerActivationStartsThePaidClockOnlyWhenTheAgentBoots() {
+    [Fact] public async Task PowerActivationWaitsSixtySecondsBeforeConnectAndKeepsFullPaidWindow() {
         using var f=new LeaseFixture();var lease=await f.Create();
+        var bootAt=f.Time.Now;
         Assert.Null(lease.StartsAtUtc);Assert.Null(lease.ExpiresAtUtc);
         var active=await f.Activate(lease);
         Assert.Equal("active",active.State);
-        Assert.NotNull(active.StartsAtUtc);Assert.NotNull(active.ExpiresAtUtc);
+        Assert.Equal(bootAt.AddSeconds(60),active.StartsAtUtc);
+        Assert.Equal(bootAt.AddSeconds(120),active.ExpiresAtUtc);
         Assert.Equal(TimeSpan.FromSeconds(60),active.ExpiresAtUtc!.Value-active.StartsAtUtc!.Value);
         Assert.False(f.Db.List().Single().CanRent);
         Assert.Equal("busy",f.Db.List().Single().OperationalState);
     }
 
-    [Fact] public async Task CancelBeforePowerReleasesAllocationAndShowsClearingForThirtySeconds() {
+    [Fact] public async Task CancelBeforePowerReleasesAllocationAndShowsClearingForSixtySeconds() {
         using var f=new LeaseFixture();var lease=await f.Create();
         var cancelled=await f.Leases.CancelUserLeaseAsync(lease.Id,"alice",lease.Revision,"cancel",default);
         Assert.Equal("failed",cancelled.State);
         Assert.Null(cancelled.StartsAtUtc);
         Assert.Equal("clearing",f.Db.List().Single().OperationalState);
         await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Create("next","bob"));
-        f.Time.Now=f.Time.Now.AddSeconds(31);
+        f.Time.Now=f.Time.Now.AddSeconds(59);
+        Assert.Equal("clearing",f.Db.List().Single().OperationalState);
+        f.Time.Now=f.Time.Now.AddSeconds(2);
         Assert.True(f.Db.List().Single().CanRent);
     }
 
@@ -166,7 +180,7 @@ public class LeaseTests {
         Assert.Equal("ending",cancelled.State);
         var replay=await f.Leases.CancelUserLeaseAsync(active.Id,"alice",active.Revision,"cancel-active",default);
         Assert.Equal(cancelled,replay);
-        f.Time.Now=f.Time.Now.AddSeconds(31);
+        f.Time.Now=f.Time.Now.AddSeconds(61);
         Assert.True(f.Db.List().Single().CanRent);
     }
 
@@ -177,7 +191,7 @@ public class LeaseTests {
         Assert.Equal("failed",expired!.State);
         Assert.Null(expired.StartsAtUtc);
         Assert.Equal("clearing",f.Db.List().Single().OperationalState);
-        f.Time.Now=f.Time.Now.AddSeconds(31);
+        f.Time.Now=f.Time.Now.AddSeconds(61);
         Assert.True(f.Db.List().Single().CanRent);
     }
 
@@ -188,7 +202,7 @@ public class LeaseTests {
         Assert.Equal("ending",expired!.State);
         Assert.Equal("clearing",f.Db.List().Single().OperationalState);
         Assert.False(f.Db.List().Single().CanRent);
-        f.Time.Now=f.Time.Now.AddSeconds(31);
+        f.Time.Now=f.Time.Now.AddSeconds(61);
         Assert.True(f.Db.List().Single().CanRent);
         await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Leases.ExtendLeaseAsync(lease.Id,30,1,"late",default));
     }

@@ -129,7 +129,7 @@ Get-Service 'KamenRaider Agent','KamenRaider Stream Guard','SunshineService' |
 3. K03 ต้องตื่นภายใน ~30–60 วินาที
 4. Controller ต้องเปลี่ยนเป็น `active`; หน้า `/my-machines` แสดงเวลานับถอยหลัง
 5. ทดสอบเชื่อม Moonlight ด้วย `IP:10300` และ PIN
-6. ทดสอบยกเลิก → ต้องเห็น clearing 30 วิ → K03 ถูกสั่งปิด และกลับมาเช่าได้
+6. ทดสอบยกเลิก → ต้องเห็น clearing 60 วิ → K03 ถูกสั่งปิด และกลับมาเช่าได้
 
 ## 7) ตรวจสอบเมื่อมีปัญหา
 

@@ -130,7 +130,7 @@ export function PcControlCard({
         : lifecycle === "booting"
           ? "กำลังเปิดเครื่อง"
           : lifecycle === "clearing"
-            ? "กำลังเคลียร์ 30 วิ"
+            ? "กำลังเคลียร์ 60 วิ"
             : lifecycle === "onlineIdle"
               ? "ออนไลน์แต่ไม่มีผู้เช่า"
               : lifecycle === "maintenance" || machine.availability === "maintenance"

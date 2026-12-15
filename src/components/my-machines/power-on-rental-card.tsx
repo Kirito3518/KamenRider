@@ -58,7 +58,14 @@ export function PowerOnRentalCard({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [error, setError] = useState("");
   const [refundNotice, setRefundNotice] = useState("");
-  const waiting = Boolean(lease.wakeRequestedAtUtc);
+  // The Agent can prove a boot before the silent boot grace ends; the lease is active while
+  // starts_at is still in the future. Keep the waiting animation through that grace — the UI
+  // never mentions the extra 60 seconds to the renter.
+  const warmingUp =
+    lease.state === "active" &&
+    typeof lease.startsAtUtc === "string" &&
+    Date.parse(lease.startsAtUtc) > Date.now();
+  const waiting = Boolean(lease.wakeRequestedAtUtc) || warmingUp;
   const name = lease.machineDisplayName || lease.machineId;
   const paid = lease.payment?.paidSatang ?? 0;
 

@@ -6,8 +6,11 @@ public sealed partial class ControllerDatabase {
     // The trailing correlated subquery surfaces the create idempotency key (the web rental payment
     // id) without a schema migration; it stays null for leases created before the key was recorded.
     private const string LeaseColumns="id,user_id,machine_id,state,revision,starts_at,expires_at,pending_revision,duration_seconds,preparation_deadline,pending_expires_at,boot_id,ended_at,wake_requested_at_unix_ms,(SELECT r.request_key FROM lease_requests r WHERE r.rental_id=leases.id AND r.scope='create:'||leases.user_id LIMIT 1) AS payment_id";
-    private const int CleanupGraceSeconds=30;
+    // Post-lease clearing window and the silent boot grace before a freshly powered-on
+    // machine may be connected to. Both are product timings (60 seconds each).
+    private const int CleanupGraceSeconds=60;
     private const int BootPreparationDeadlineSeconds=300;
+    private const int BootReadyGraceSeconds=60;
     private record LeaseRow(LeaseDto Dto,int Duration,long PreparationDeadline,long? PendingExpiry,string? Boot,DateTimeOffset? EndedAt,DateTimeOffset? WakeRequested);
     private static DateTimeOffset? Instant(SqliteDataReader r,int i) => r.IsDBNull(i)?null:DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(i));
     private static LeaseRow ReadLease(SqliteDataReader r) {
@@ -72,6 +75,12 @@ public sealed partial class ControllerDatabase {
 
     private void ClearClearingWindow(SqliteTransaction tx,string machineId) =>
         ExecuteLease(tx,"UPDATE machines SET clearing_until_unix_ms=NULL WHERE machine_id=$id",("$id",machineId));
+
+    // A freshly booted machine keeps the renter on the waiting card for BootReadyGraceSeconds:
+    // starts_at is set to the end of that silent grace, so pairing and Parsec connections must
+    // not open before it. Leases from older data have a past starts_at and stay connectable.
+    private static bool LeaseConnectionReady(LeaseRow lease,long nowMs)=>
+        lease.Dto.StartsAtUtc is {} starts&&starts.ToUnixTimeMilliseconds()<=nowMs;
 
     public LeaseDto CreateLease(string userId,string machineId,int durationSeconds,string idempotencyKey) {
         Identifier(userId); Identifier(machineId); Identifier(idempotencyKey); Duration(durationSeconds);

@@ -30,7 +30,7 @@ public class RentalLifecycleTests {
         Assert.Equal("clearing", Assert.Single(f.Db.List()).OperationalState);
         Assert.Equal(0L, Held(f));
         Assert.False(f.Db.List().Single().CanRent);
-        f.Time.Now = f.Time.Now.AddSeconds(31);
+        f.Time.Now = f.Time.Now.AddSeconds(61);
         Assert.True(f.Db.List().Single().CanRent);
         var next = await f.Create("next", "bob");
         Assert.NotEqual(lease.Id, next.Id);

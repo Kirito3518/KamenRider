@@ -216,6 +216,37 @@ describe("MyMachines", () => {
     expect(screen.queryByText("ยังไม่มีเครื่องที่กำลังเช่า")).toBeNull();
   });
 
+  it("keeps the waiting card through the silent boot grace and opens the active card at startsAt", async () => {
+    leases = [
+      lease({
+        // The Agent has booted, but starts_at is 30s in the future: the renter must keep seeing
+        // the waiting card, with no countdown or "60 seconds" text, until the paid window opens.
+        wakeRequestedAtUtc: "2026-11-08T03:29:50.000Z",
+        startsAtUtc: "2026-11-08T03:30:30.000Z",
+        expiresAtUtc: "2026-11-08T04:30:30.000Z",
+      }),
+    ];
+
+    render(<MyMachines />);
+
+    expect(
+      await screen.findByText("เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"),
+    ).toBeDefined();
+    expect(screen.queryByText("พร้อมเชื่อมต่อ")).toBeNull();
+    expect(screen.queryByRole("button", { name: "ต่อเวลา" })).toBeNull();
+    expect(screen.queryByText(/60 วินาที/)).toBeNull();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000);
+    });
+
+    expect(await screen.findByText("พร้อมเชื่อมต่อ")).toBeDefined();
+    expect(screen.getByText("กำลังใช้งาน")).toBeDefined();
+    expect(
+      screen.queryByText("เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"),
+    ).toBeNull();
+  });
+
   it("renders one card at a time behind machine-name tabs", async () => {
     leases = [
       lease(),

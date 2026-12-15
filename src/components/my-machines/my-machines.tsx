@@ -62,6 +62,19 @@ function leaseName(lease: Lease) {
   return lease.machineDisplayName || lease.machineId;
 }
 
+/**
+ * A booted machine becomes an active lease immediately, but the Controller opens the paid
+ * window (starts_at) only after a silent boot grace. Until then the renter keeps the waiting
+ * card — no countdown or "60 seconds" text is shown.
+ */
+function leaseIsWarmingUp(lease: Lease, now: number) {
+  return (
+    lease.state === "active" &&
+    typeof lease.startsAtUtc === "string" &&
+    Date.parse(lease.startsAtUtc) > (now || Date.now())
+  );
+}
+
 export function MyMachines() {
   const { data: session, refetch: refetchSession } = authClient.useSession();
   const reduceMotion = useReducedMotion();
@@ -279,8 +292,17 @@ export function MyMachines() {
       ? extensionNotice.text
       : null;
   const displayedBalanceSatang = balanceSatang ?? sessionBalanceSatang ?? 0;
+  // Tick the shared clock once per second while a booted lease sits in the silent grace so the
+  // waiting card flips to the active card the moment starts_at arrives (no 60s text is shown).
+  const warmupInProgress = visibleLeases.some((lease) => leaseIsWarmingUp(lease, now));
+  useEffect(() => {
+    if (!warmupInProgress) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [warmupInProgress]);
+
   const renderLeaseCard = (lease: Lease) =>
-    lease.state === "preparing" ? (
+    lease.state === "preparing" || leaseIsWarmingUp(lease, now) ? (
       <PowerOnRentalCard
         key={lease.id}
         lease={lease}

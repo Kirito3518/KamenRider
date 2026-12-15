@@ -79,9 +79,14 @@ public sealed partial class ControllerDatabase
             ExecuteLease(tx, "UPDATE command_outbox SET status='invalidated',payload=CASE WHEN type='PairPin' THEN '{}' ELSE payload END WHERE machine_id=$id AND status='pending'; DELETE FROM pairing_offers WHERE machine_id=$id",
                 ("$id", verified.MachineId));
             // A prepared offline lease becomes active only after the renter explicitly pressed
-            // Power. Its paid clock starts when the Agent is reachable, never while waiting for WOL.
-            ExecuteLease(tx, "UPDATE leases SET state='active',boot_id=$boot,revision=1,starts_at=$now,expires_at=$now+duration_seconds*1000,ended_at=NULL,pending_revision=NULL,pending_expires_at=NULL WHERE machine_id=$id AND state='preparing' AND boot_id IS NULL AND wake_requested_at_unix_ms IS NOT NULL",
-                ("$id", verified.MachineId), ("$boot", request.BootId), ("$now", now.ToUnixTimeMilliseconds()));
+            // Power. The machine is not connectable the instant the Agent boots: the renter keeps
+            // waiting silently for BootReadyGraceSeconds while starts_at (and with it the paid
+            // clock and the full paid window) is placed at the end of that grace. Leases from
+            // older data are untouched. The Agent is still handed the lease via ResumeLease so it
+            // can finish its own startup; pairing and Parsec stays closed until starts_at.
+            var readyAtMs = now.ToUnixTimeMilliseconds() + BootReadyGraceSeconds * 1000L;
+            ExecuteLease(tx, "UPDATE leases SET state='active',boot_id=$boot,revision=1,starts_at=$readyAt,expires_at=$readyAt+duration_seconds*1000,ended_at=NULL,pending_revision=NULL,pending_expires_at=NULL WHERE machine_id=$id AND state='preparing' AND boot_id IS NULL AND wake_requested_at_unix_ms IS NOT NULL",
+                ("$id", verified.MachineId), ("$boot", request.BootId), ("$readyAt", readyAtMs));
             ExecuteLease(tx, "UPDATE leases SET state='failed',ended_at=COALESCE(ended_at,$now),pending_revision=NULL,pending_expires_at=NULL,allocation_held=0 WHERE machine_id=$id AND state='preparing' AND boot_id IS NULL; UPDATE leases SET boot_id=$boot,pending_revision=NULL,pending_expires_at=NULL WHERE machine_id=$id AND state='active'; UPDATE leases SET state='completed',allocation_held=0,ended_at=COALESCE(ended_at,$now) WHERE machine_id=$id AND state='ending'; UPDATE leases SET allocation_held=0 WHERE machine_id=$id AND state='failed'",
                 ("$id", verified.MachineId), ("$boot", request.BootId), ("$now", now.ToUnixTimeMilliseconds()));
             RefreshClearingWindows(tx);

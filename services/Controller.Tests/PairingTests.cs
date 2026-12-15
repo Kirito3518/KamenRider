@@ -44,6 +44,20 @@ public class PairingTests {
   public TimerCallback Callback=callback;public object? State=state;public DateTimeOffset Due=due;public bool Disposed;
   public bool Change(TimeSpan dueTime,TimeSpan period)=>throw new NotSupportedException();public void Dispose()=>Disposed=true;public ValueTask DisposeAsync(){Dispose();return ValueTask.CompletedTask;}
  }
+ [Fact] public async Task BootGraceKeepsPairingClosedUntilStartsAt(){
+  using var f=new LeaseFixture();var lease=await f.Activate(await f.Create());
+  Assert.Equal("active",lease.State);Assert.True(lease.StartsAtUtc>f.Time.Now);
+  Offer(f,lease);
+  Assert.Null(f.Db.GetPairingOffer(lease.Id,"alice"));
+  Assert.Throws<InvalidOperationException>(()=>f.Db.QueuePairing(lease.Id,"alice",new("alice",Id,"1234","early")));
+  f.Time.Now=lease.StartsAtUtc!.Value.AddSeconds(-1);
+  Offer(f,lease);
+  Assert.Null(f.Db.GetPairingOffer(lease.Id,"alice"));
+  f.Time.Now=lease.StartsAtUtc!.Value;
+  Offer(f,lease);
+  Assert.Equal(new[]{Id},f.Db.GetPairingOffer(lease.Id,"alice")!.PairingIds);
+  Assert.Equal("queued",f.Db.QueuePairing(lease.Id,"alice",new("alice",Id,"1234","ready")).Status);
+ }
  static void Offer(LeaseFixture f,LeaseDto lease)=>f.Db.Sync("pc",new("boot","192.0.2.1","001122334455",1,"ready",[],new(lease.Id,1,"boot",f.Time.Now.AddSeconds(30),[Id])));
 }
 
