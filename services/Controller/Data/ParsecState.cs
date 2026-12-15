@@ -109,7 +109,7 @@ public sealed partial class ControllerDatabase
                        ("$rental", rentalId)))
             using (var row = command.ExecuteReader())
                 if (row.Read()) attempt = ReadParsecAttempt(row);
-            var available = lease.Dto.State == "active" && LeaseConnectionReady(lease, clock.GetUtcNow().ToUnixTimeMilliseconds()) && LeaseHasParsecEnabled(tx, lease.Dto.MachineId) && capability.Available;
+            var available = lease.Dto.State == "active" && LeaseHasParsecEnabled(tx, lease.Dto.MachineId) && capability.Available;
             tx.Commit();
             return new(available, available ? capability.BootKeyId : null, available ? capability.PublicKey : null, attempt);
         }
@@ -156,8 +156,7 @@ public sealed partial class ControllerDatabase
             EnsureNotRestoreQuarantined(tx);
             var lease = FindLease(tx, rentalId) ?? throw new KeyNotFoundException();
             if (lease.Dto.UserId != actorId) throw new UnauthorizedAccessException();
-            if (lease.Dto.State != "active" || string.IsNullOrWhiteSpace(lease.Boot)
-                || !LeaseConnectionReady(lease, clock.GetUtcNow().ToUnixTimeMilliseconds()))
+            if (lease.Dto.State != "active" || string.IsNullOrWhiteSpace(lease.Boot))
                 throw new InvalidOperationException("Machine lease is not active");
 
             using (var prior = LeaseCommand(tx, "SELECT attempt_id FROM parsec_attempts WHERE idempotency_key=$key",

@@ -82,8 +82,9 @@ public sealed partial class ControllerDatabase
             // Power. The machine is not connectable the instant the Agent boots: the renter keeps
             // waiting silently for BootReadyGraceSeconds while starts_at (and with it the paid
             // clock and the full paid window) is placed at the end of that grace. Leases from
-            // older data are untouched. The Agent is still handed the lease via ResumeLease so it
-            // can finish its own startup; pairing and Parsec stays closed until starts_at.
+            // older data are untouched. Nothing is blocked for the Agent or the pairing/Parsec APIs:
+            // the renter's page simply keeps its waiting/loading card for the grace (silently, no
+            // countdown text) so the machine can finish preparing before the connect screen opens.
             var readyAtMs = now.ToUnixTimeMilliseconds() + BootReadyGraceSeconds * 1000L;
             ExecuteLease(tx, "UPDATE leases SET state='active',boot_id=$boot,revision=1,starts_at=$readyAt,expires_at=$readyAt+duration_seconds*1000,ended_at=NULL,pending_revision=NULL,pending_expires_at=NULL WHERE machine_id=$id AND state='preparing' AND boot_id IS NULL AND wake_requested_at_unix_ms IS NOT NULL",
                 ("$id", verified.MachineId), ("$boot", request.BootId), ("$readyAt", readyAtMs));
