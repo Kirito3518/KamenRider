@@ -69,3 +69,7 @@ services/**/data/
 # Controller persistence source (Windows paths are case-insensitive)
 !services/Controller/Data/
 !services/Controller/Data/**
+
+# local debug artifacts
+/captures/
+/fix-sunshine-app-list.ps1
