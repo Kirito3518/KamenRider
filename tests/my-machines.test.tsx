@@ -219,11 +219,12 @@ describe("MyMachines", () => {
   it("keeps the waiting card through the silent boot grace and opens the active card at startsAt", async () => {
     leases = [
       lease({
-        // The Agent has booted, but starts_at is 30s in the future: the renter must keep seeing
-        // the waiting card, with no countdown or "60 seconds" text, until the paid window opens.
+        // The Agent has booted, but starts_at (the end of the 120s silent boot grace) is 90s in
+        // the future: the renter keeps seeing the waiting card, with no countdown or duration
+        // text, and the active card opens only once starts_at arrives.
         wakeRequestedAtUtc: "2026-11-08T03:29:50.000Z",
-        startsAtUtc: "2026-11-08T03:30:30.000Z",
-        expiresAtUtc: "2026-11-08T04:30:30.000Z",
+        startsAtUtc: "2026-11-08T03:31:30.000Z",
+        expiresAtUtc: "2026-11-08T04:31:30.000Z",
       }),
     ];
 
@@ -234,7 +235,16 @@ describe("MyMachines", () => {
     ).toBeDefined();
     expect(screen.queryByText("พร้อมเชื่อมต่อ")).toBeNull();
     expect(screen.queryByRole("button", { name: "ต่อเวลา" })).toBeNull();
-    expect(screen.queryByText(/60 วินาที/)).toBeNull();
+    expect(screen.queryByText(/60 วินาที|120 วินาที/)).toBeNull();
+
+    // Still inside the grace after one minute: the waiting card must stay.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(screen.queryByText("พร้อมเชื่อมต่อ")).toBeNull();
+    expect(
+      screen.getByText("เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"),
+    ).toBeDefined();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(31_000);

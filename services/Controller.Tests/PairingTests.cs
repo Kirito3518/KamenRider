@@ -45,7 +45,7 @@ public class PairingTests {
   public bool Change(TimeSpan dueTime,TimeSpan period)=>throw new NotSupportedException();public void Dispose()=>Disposed=true;public ValueTask DisposeAsync(){Dispose();return ValueTask.CompletedTask;}
  }
  [Fact] public async Task BootGraceLeavesPairingAvailableWhileTheMachinePrepares(){
-  // The 60s boot grace is only waiting time for the renter's page; pairing/Parsec are never
+  // The silent boot grace is only waiting time for the renter's page; pairing/Parsec are never
   // blocked while the machine finishes preparing, so an already-booted Agent can be paired.
   using var f=new LeaseFixture();var lease=await f.Activate(await f.Create());
   Assert.Equal("active",lease.State);Assert.True(lease.StartsAtUtc>f.Time.Now);

@@ -10,7 +10,7 @@ public sealed partial class ControllerDatabase {
     // machine may be connected to. Both are product timings (60 seconds each).
     private const int CleanupGraceSeconds=60;
     private const int BootPreparationDeadlineSeconds=300;
-    private const int BootReadyGraceSeconds=60;
+    private const int BootReadyGraceSeconds=120;
     private record LeaseRow(LeaseDto Dto,int Duration,long PreparationDeadline,long? PendingExpiry,string? Boot,DateTimeOffset? EndedAt,DateTimeOffset? WakeRequested);
     private static DateTimeOffset? Instant(SqliteDataReader r,int i) => r.IsDBNull(i)?null:DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(i));
     private static LeaseRow ReadLease(SqliteDataReader r) {

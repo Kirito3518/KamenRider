@@ -88,7 +88,7 @@ public sealed class LeaseFixture : IDisposable {
     }
     /// <summary>
     /// Activates a lease the way a real power-on does and then moves the clock to the end of the
-    /// silent boot grace (starts_at), which is the first moment pairing/Parsec may open. Tests that
+    /// silent boot grace (starts_at), which is when the connect card opens. Tests that
     /// inspect the grace itself use <see cref="Activate"/> instead.
     /// </summary>
     public async Task<LeaseDto> Active() {
@@ -151,14 +151,14 @@ public class LeaseTests {
         await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Create());
     }
 
-    [Fact] public async Task PowerActivationWaitsSixtySecondsBeforeConnectAndKeepsFullPaidWindow() {
+    [Fact] public async Task PowerActivationWaitsOneHundredTwentySecondsBeforeConnectAndKeepsFullPaidWindow() {
         using var f=new LeaseFixture();var lease=await f.Create();
         var bootAt=f.Time.Now;
         Assert.Null(lease.StartsAtUtc);Assert.Null(lease.ExpiresAtUtc);
         var active=await f.Activate(lease);
         Assert.Equal("active",active.State);
-        Assert.Equal(bootAt.AddSeconds(60),active.StartsAtUtc);
-        Assert.Equal(bootAt.AddSeconds(120),active.ExpiresAtUtc);
+        Assert.Equal(bootAt.AddSeconds(120),active.StartsAtUtc);
+        Assert.Equal(bootAt.AddSeconds(180),active.ExpiresAtUtc);
         Assert.Equal(TimeSpan.FromSeconds(60),active.ExpiresAtUtc!.Value-active.StartsAtUtc!.Value);
         Assert.False(f.Db.List().Single().CanRent);
         Assert.Equal("busy",f.Db.List().Single().OperationalState);
