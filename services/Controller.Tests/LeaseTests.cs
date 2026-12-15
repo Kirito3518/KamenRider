@@ -95,6 +95,9 @@ public sealed class LeaseFixture : IDisposable {
         ForceMachineOffline(); Time.Now=Time.Now.AddSeconds(21);
         var active=await Activate(await Create());
         Time.Now=active.StartsAtUtc!.Value;
+        // The Agent keeps syncing through the boot grace, so the heartbeat is fresh again when
+        // the connect/power actions are allowed at starts_at.
+        Sync();
         return active;
     }
     public void ForceMachineOffline() {
