@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle, Power, RotateCcw, XCircle } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -33,6 +33,21 @@ import {
 } from "@/components/my-machines/lease-api";
 
 /**
+ * Rotating status lines shown while the machine boots and prepares. They keep the waiting card
+ * feeling alive without promising a duration or mentioning the hidden boot grace.
+ */
+const waitingMessages = [
+  "กำลังเปิดเครื่อง…",
+  "กำลังเตรียมการเชื่อมต่อ…",
+  "กำลังตรวจสอบสถานะเครื่อง…",
+  "กำลังเตรียมหน้าจอให้พร้อมใช้งาน…",
+  "กำลังตรวจสอบความพร้อมของระบบ…",
+  "เครื่องกำลังบูต หน้านี้จะอัปเดตอัตโนมัติเมื่อพร้อมเชื่อมต่อ",
+  "เกือบพร้อมแล้ว กำลังจัดเตรียมการเชื่อมต่อ…",
+] as const;
+const waitingMessageIntervalMs = 4_000;
+
+/**
  * The renter's prepared lease. The card deliberately keeps the same outer
  * footprint as [[ActiveRentalCard]] and exposes only one green Power action;
  * after the press it becomes a waiting animation until the Agent boots.
@@ -58,9 +73,10 @@ export function PowerOnRentalCard({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [error, setError] = useState("");
   const [refundNotice, setRefundNotice] = useState("");
+  const [messageIndex, setMessageIndex] = useState(0);
   // The Agent can prove a boot before the silent boot grace ends; the lease is active while
   // starts_at is still in the future. Keep the waiting animation through that grace — the UI
-  // never mentions the extra 60 seconds to the renter.
+  // never mentions the grace duration to the renter.
   const warmingUp =
     lease.state === "active" &&
     typeof lease.startsAtUtc === "string" &&
@@ -68,6 +84,22 @@ export function PowerOnRentalCard({
   const waiting = Boolean(lease.wakeRequestedAtUtc) || warmingUp;
   const name = lease.machineDisplayName || lease.machineId;
   const paid = lease.payment?.paidSatang ?? 0;
+
+  // Cycle the status lines while waiting so a long boot + grace feels like progress instead of
+  // silence. The sequence restarts from "กำลังเปิดเครื่อง…" whenever the card starts waiting.
+  useEffect(() => {
+    if (!waiting) {
+      setMessageIndex(0);
+      return;
+    }
+    setMessageIndex(0);
+    const timer = window.setInterval(
+      () => setMessageIndex((index) => (index + 1) % waitingMessages.length),
+      waitingMessageIntervalMs,
+    );
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+  const waitingMessage = waitingMessages[messageIndex % waitingMessages.length];
 
   async function powerOn() {
     if (powering) return;
@@ -180,10 +212,29 @@ export function PowerOnRentalCard({
             )}
           </AnimatePresence>
 
-          <p role="status" className="text-center text-sm text-muted-foreground">
-            {waiting
-              ? "เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"
-              : "หลังกดเปิดเครื่อง ระบบจะส่งสัญญาณ Wake-on-LAN ให้เครื่อง"}
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex min-h-6 items-center justify-center text-center text-sm text-muted-foreground"
+          >
+            {waiting ? (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={waitingMessage}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.2,
+                    ease: "easeOut",
+                  }}
+                >
+                  {waitingMessage}
+                </motion.span>
+              </AnimatePresence>
+            ) : (
+              "หลังกดเปิดเครื่อง ระบบจะส่งสัญญาณ Wake-on-LAN ให้เครื่อง"
+            )}
           </p>
 
           {error ? (

@@ -41,6 +41,20 @@ vi.mock("@/lib/auth-client", () => ({
 
 const NOW = Date.parse("2026-11-08T03:30:00.000Z");
 const HEARTBEAT_AT = "2026-11-08T03:25:00.000Z";
+const WAITING_MESSAGES = [
+  "กำลังเปิดเครื่อง…",
+  "กำลังเตรียมการเชื่อมต่อ…",
+  "กำลังตรวจสอบสถานะเครื่อง…",
+  "กำลังเตรียมหน้าจอให้พร้อมใช้งาน…",
+  "กำลังตรวจสอบความพร้อมของระบบ…",
+  "เครื่องกำลังบูต หน้านี้จะอัปเดตอัตโนมัติเมื่อพร้อมเชื่อมต่อ",
+  "เกือบพร้อมแล้ว กำลังจัดเตรียมการเชื่อมต่อ…",
+];
+const WAITING_MESSAGE_PATTERN = new RegExp(
+  WAITING_MESSAGES.map((message) =>
+    message.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  ).join("|"),
+);
 
 function payment(overrides: Record<string, unknown> = {}) {
   return {
@@ -230,9 +244,7 @@ describe("MyMachines", () => {
 
     render(<MyMachines />);
 
-    expect(
-      await screen.findByText("เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"),
-    ).toBeDefined();
+    expect(await screen.findByText(WAITING_MESSAGE_PATTERN)).toBeDefined();
     expect(screen.queryByText("พร้อมเชื่อมต่อ")).toBeNull();
     expect(screen.queryByRole("button", { name: "ต่อเวลา" })).toBeNull();
     expect(screen.queryByText(/60 วินาที|120 วินาที/)).toBeNull();
@@ -242,9 +254,7 @@ describe("MyMachines", () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
     expect(screen.queryByText("พร้อมเชื่อมต่อ")).toBeNull();
-    expect(
-      screen.getByText("เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"),
-    ).toBeDefined();
+    expect(screen.getByText(WAITING_MESSAGE_PATTERN)).toBeDefined();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(31_000);
@@ -252,9 +262,34 @@ describe("MyMachines", () => {
 
     expect(await screen.findByText("พร้อมเชื่อมต่อ")).toBeDefined();
     expect(screen.getByText("กำลังใช้งาน")).toBeDefined();
-    expect(
-      screen.queryByText("เครื่องกำลังบูต หน้านี้จะอัปเดตเมื่อพร้อมเชื่อมต่อ"),
-    ).toBeNull();
+    expect(screen.queryByText(WAITING_MESSAGE_PATTERN)).toBeNull();
+  });
+
+  it("rotates the waiting status text while the machine boots and prepares", async () => {
+    leases = [
+      lease({
+        state: "preparing",
+        wakeRequestedAtUtc: "2026-11-08T03:29:50.000Z",
+        startsAtUtc: null,
+        expiresAtUtc: null,
+        connection: { address: null, stale: false },
+      }),
+    ];
+
+    render(<MyMachines />);
+
+    expect(await screen.findByText("กำลังเปิดเครื่อง…")).toBeDefined();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    expect(screen.getByText("กำลังเตรียมการเชื่อมต่อ…")).toBeDefined();
+    expect(screen.queryByText("กำลังเปิดเครื่อง…")).toBeNull();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    expect(screen.getByText("กำลังตรวจสอบสถานะเครื่อง…")).toBeDefined();
   });
 
   it("renders one card at a time behind machine-name tabs", async () => {
