@@ -15,7 +15,12 @@ Commands for the Controller SQLite database (`controller.sqlite`) and the web au
 | --- | --- |
 | 23 | PC Control / command outbox (previous release) |
 | 24 | Machine profile (hostname/CPU/GPU/RAM) + fleet Sunshine credential store |
-| **25** | Rental lease end instant (`leases.ended_at`) used for prorated refunds |
+| 25 | Rental lease end instant (`leases.ended_at`) used for prorated refunds |
+| 26 | Sunshine maintenance commands (`RestartSunshine` / `UnpairSunshine`) |
+| 27 | Parsec attempts and per-machine Parsec state |
+| 28 | Rental power lifecycle (`wake_requested_at` and related fields) |
+| 29 | Machine display image URL |
+| **30** | Machine soft deletion / restore (`machines.deleted_at_unix_ms`, `machines.deleted_by`, `machine_deletion_audit`) |
 
 ---
 
@@ -187,7 +192,7 @@ Restore an existing backup (Controller **must be stopped**; the command refuses 
 | Startup fails with `Untrusted principal … on Controller path component …` | A parent directory has an untrusted write ACE (sandbox leftovers). Use a clean protected directory, or repair the ACL (see dev troubleshooting). |
 | `The restore epoch sidecar owner or DACL is not protected` | The copied sidecar inherited an unprotected ACL. Start from an empty directory (fresh DB) or re-create/protect the sidecar. |
 | Version check prints an old number after migration | WAL not checkpointed, or you are reading the wrong path. Stop the Controller, verify the path in `.env.local` / `controller.cmd`, then re-read. |
-| Old build cannot start on migrated DB | Expected: v24 binaries reject schema 30. Always run the new build. |
+| Old build cannot start on migrated DB | Expected: v29 binaries reject schema 30. Always run the new build. |
 | Sync returns 409 right after a restart | Restore quarantine on an existing database (by design). Use a fresh DB path for rentable test runs. |
 | Backup command refused | It validates the database/schema and refuses if an artifact sidecar is missing/corrupt; check `D:\KamenRaiderBackups` exists and is writable. |
 | Restore refused | `--controller-stopped` missing, a Controller still holds the lock, or the backup `.agent-releases` sidecar is missing/corrupt. |
