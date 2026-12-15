@@ -47,6 +47,10 @@ export type Machine = {
   clearingUntilUtc?: string | null;
   /** True when the machine is offline and its MAC is available for Wake-on-LAN. */
   wakeReady?: boolean;
+  /** When an administrator removed the machine from service; null/absent while active. */
+  deletedAtUtc?: string | null;
+  /** Administrator who removed the machine from service. */
+  deletedBy?: string | null;
   localIp: string;
   vncLocalIp: string | null;
   hourlyPriceMinorUnits: number;

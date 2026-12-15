@@ -26,8 +26,8 @@ public sealed class AgentRecoveryTests
         using var version = connection.CreateCommand();
         version.CommandText = "PRAGMA user_version";
 
-        Assert.Equal(29L, Convert.ToInt64(version.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
-        ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, 29);
+        Assert.Equal(30L, Convert.ToInt64(version.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+        ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, 30);
         ControllerDatabaseMaintenance.ValidateRecoverySchema(connection);
         ControllerDatabaseMaintenance.ValidateRecoverySuccessorSchema(connection);
         ControllerDatabaseMaintenance.ValidateUpdateConfirmationSchema(connection);

@@ -73,7 +73,7 @@ public sealed partial class ControllerDatabase
 
             string? bootId;
             DateTimeOffset? lastSeen;
-            using (var machine = Command("SELECT m.approval_status,h.last_seen,h.boot_id,COALESCE(c.held,0),EXISTS(SELECT 1 FROM agent_update_operations o WHERE o.machine_id=m.machine_id AND o.status NOT IN ('completed','rolledBack','expired','superseded')) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id LEFT JOIN agent_maintenance_chains c ON c.chain_id=(SELECT c1.chain_id FROM agent_maintenance_chains c1 WHERE c1.machine_id=m.machine_id ORDER BY c1.held DESC,c1.rowid DESC LIMIT 1) WHERE m.machine_id=$id",
+            using (var machine = Command("SELECT m.approval_status,h.last_seen,h.boot_id,COALESCE(c.held,0),EXISTS(SELECT 1 FROM agent_update_operations o WHERE o.machine_id=m.machine_id AND o.status NOT IN ('completed','rolledBack','expired','superseded')) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id LEFT JOIN agent_maintenance_chains c ON c.chain_id=(SELECT c1.chain_id FROM agent_maintenance_chains c1 WHERE c1.machine_id=m.machine_id ORDER BY c1.held DESC,c1.rowid DESC LIMIT 1) WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",
                 ("$id", machineId)))
             {
                 machine.Transaction = tx;
@@ -273,7 +273,7 @@ public sealed partial class ControllerDatabase
 
             string? bootId;
             DateTimeOffset? lastSeen;
-            using (var machine = Command("SELECT h.last_seen,h.boot_id,COALESCE(c.held,0),EXISTS(SELECT 1 FROM agent_update_operations o WHERE o.machine_id=m.machine_id AND o.status NOT IN ('completed','rolledBack','expired','superseded')) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id LEFT JOIN agent_maintenance_chains c ON c.chain_id=(SELECT c1.chain_id FROM agent_maintenance_chains c1 WHERE c1.machine_id=m.machine_id ORDER BY c1.held DESC,c1.rowid DESC LIMIT 1) WHERE m.machine_id=$id",
+            using (var machine = Command("SELECT h.last_seen,h.boot_id,COALESCE(c.held,0),EXISTS(SELECT 1 FROM agent_update_operations o WHERE o.machine_id=m.machine_id AND o.status NOT IN ('completed','rolledBack','expired','superseded')) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id LEFT JOIN agent_maintenance_chains c ON c.chain_id=(SELECT c1.chain_id FROM agent_maintenance_chains c1 WHERE c1.machine_id=m.machine_id ORDER BY c1.held DESC,c1.rowid DESC LIMIT 1) WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",
                 ("$id", machineId)))
             {
                 machine.Transaction = tx;

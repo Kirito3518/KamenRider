@@ -68,6 +68,11 @@ public static class MachineEndpoints
         app.MapPatch("/internal/machines/{id}",(string id,MachineUpdate update,long expectedRevision,ControllerDatabase db)=>Execute(()=>db.Update(id,update,expectedRevision)));
         app.MapPost("/internal/machines/{id}/approve",(string id,MachineIdentityConfirmation confirmation,HttpContext context,ControllerDatabase db)=>Execute(()=>db.ApproveVerified(id,context.Request.Headers["X-Authenticated-Actor-Id"].ToString(),confirmation.Fingerprint)));
         app.MapPost("/internal/machines/{id}/reject",(string id,MachineIdentityConfirmation confirmation,ControllerDatabase db)=>Execute(()=>db.RejectPending(id,confirmation.Fingerprint)));
+        app.MapGet("/internal/machines/deleted",(HttpContext context,ControllerDatabase db)=>IsAdmin(context)?Results.Ok(db.ListDeleted()):Results.StatusCode(StatusCodes.Status403Forbidden));
+        app.MapPost("/internal/machines/{id}/delete",(string id,MachineDeletionRequest request,HttpContext context,ControllerDatabase db)=>
+            IsAdmin(context)?Execute(()=>db.DeleteMachine(id,context.Request.Headers["X-Authenticated-Actor-Id"].ToString(),request.ExpectedRevision)):Results.StatusCode(StatusCodes.Status403Forbidden));
+        app.MapPost("/internal/machines/{id}/restore",(string id,MachineDeletionRequest request,HttpContext context,ControllerDatabase db)=>
+            IsAdmin(context)?Execute(()=>db.RestoreMachine(id,context.Request.Headers["X-Authenticated-Actor-Id"].ToString(),request.ExpectedRevision)):Results.StatusCode(StatusCodes.Status403Forbidden));
         app.MapPost("/agent/enroll",async (HttpContext context,ControllerDatabase db,AgentAuthentication auth)=> {
             using var memory=new MemoryStream();await context.Request.Body.CopyToAsync(memory,context.RequestAborted);var bytes=memory.ToArray();
             string body;try{body=new UTF8Encoding(false,true).GetString(bytes);}catch(DecoderFallbackException){return Results.BadRequest();}

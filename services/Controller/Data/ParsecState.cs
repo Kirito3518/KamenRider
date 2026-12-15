@@ -355,7 +355,7 @@ public sealed partial class ControllerDatabase
         lock (gate)
         {
             using var tx = connection.BeginTransaction();
-            using (var exists = LeaseCommand(tx, "SELECT COUNT(*) FROM machines WHERE machine_id=$id", ("$id", machineId)))
+            using (var exists = LeaseCommand(tx, "SELECT COUNT(*) FROM machines WHERE machine_id=$id AND deleted_at_unix_ms IS NULL", ("$id", machineId)))
                 if ((long)exists.ExecuteScalar()! == 0) throw new KeyNotFoundException();
             ExecuteLease(tx, "UPDATE machines SET parsec_enabled=$enabled WHERE machine_id=$id",
                 ("$enabled", enabled ? 1 : 0), ("$id", machineId));
@@ -386,7 +386,7 @@ public sealed partial class ControllerDatabase
 
     private bool LeaseHasParsecEnabled(SqliteTransaction tx, string machineId)
     {
-        using var command = LeaseCommand(tx, "SELECT parsec_enabled FROM machines WHERE machine_id=$id", ("$id", machineId));
+        using var command = LeaseCommand(tx, "SELECT parsec_enabled FROM machines WHERE machine_id=$id AND deleted_at_unix_ms IS NULL", ("$id", machineId));
         return command.ExecuteScalar() is long enabled && enabled != 0;
     }
 }

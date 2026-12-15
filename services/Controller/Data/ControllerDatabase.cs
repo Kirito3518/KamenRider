@@ -55,7 +55,7 @@ public sealed partial class ControllerDatabase : IDisposable
             }
             ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, startingUserVersion);
             using var transaction=connection.BeginTransaction();
-            foreach (var name in new[] { "001-machines.sql", "002-leases-commands.sql", "003-pairing.sql", "004-boot-challenges.sql", "005-config-acks.sql", "006-enrollment-tickets.sql", "007-admin-vnc-sessions.sql", "008-vnc-approved-target.sql", "009-agent-version.sql", "010-completed-leases.sql", "011-readiness-diagnostics.sql", "012-agent-releases.sql", "013-agent-update-downloads.sql", "014-agent-maintenance-chains.sql", "015-agent-sync-proof.sql", "016-agent-sync-challenge-rate-limit.sql", "017-agent-release-contract.sql", "018-agent-update-source-binding.sql", "019-controller-restore-quarantine.sql", "020-agent-update-recovery-intents.sql", "021-agent-update-recovery-successors.sql", "022-agent-update-confirmations.sql", "023-pc-control-commands.sql", "024-machine-profile-sunshine.sql", "025-lease-ended-at.sql", "026-sunshine-maintenance-commands.sql", "027-parsec-attempts.sql", "028-rental-power-lifecycle.sql", "029-machine-image.sql" }) {
+            foreach (var name in new[] { "001-machines.sql", "002-leases-commands.sql", "003-pairing.sql", "004-boot-challenges.sql", "005-config-acks.sql", "006-enrollment-tickets.sql", "007-admin-vnc-sessions.sql", "008-vnc-approved-target.sql", "009-agent-version.sql", "010-completed-leases.sql", "011-readiness-diagnostics.sql", "012-agent-releases.sql", "013-agent-update-downloads.sql", "014-agent-maintenance-chains.sql", "015-agent-sync-proof.sql", "016-agent-sync-challenge-rate-limit.sql", "017-agent-release-contract.sql", "018-agent-update-source-binding.sql", "019-controller-restore-quarantine.sql", "020-agent-update-recovery-intents.sql", "021-agent-update-recovery-successors.sql", "022-agent-update-confirmations.sql", "023-pc-control-commands.sql", "024-machine-profile-sunshine.sql", "025-lease-ended-at.sql", "026-sunshine-maintenance-commands.sql", "027-parsec-attempts.sql", "028-rental-power-lifecycle.sql", "029-machine-image.sql", "030-machine-deletion.sql" }) {
                 if(name=="003-pairing.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=3)continue;}
                 if(name=="004-boot-challenges.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=4)continue;}
                 if(name=="010-completed-leases.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=10)continue;}
@@ -78,6 +78,7 @@ public sealed partial class ControllerDatabase : IDisposable
                 if(name=="027-parsec-attempts.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=27)continue;}
                 if(name=="028-rental-power-lifecycle.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=28)continue;}
                 if(name=="029-machine-image.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=29)continue;}
+                if(name=="030-machine-deletion.sql"){using var version=connection.CreateCommand();version.Transaction=transaction;version.CommandText="PRAGMA user_version";if((long)version.ExecuteScalar()!>=30)continue;}
                 if(name=="008-vnc-approved-target.sql") {
                     using var columns=connection.CreateCommand();columns.Transaction=transaction;columns.CommandText="PRAGMA table_info(machines)";using var rows=columns.ExecuteReader();
                     var hasVncLocalIp=false;while(rows.Read())if(rows.GetString(1)=="vnc_local_ip")hasVncLocalIp=true;
@@ -92,7 +93,7 @@ public sealed partial class ControllerDatabase : IDisposable
                 using var reader=new StreamReader(resource);
                 using var cmd=connection.CreateCommand(); cmd.Transaction=transaction; cmd.CommandText=reader.ReadToEnd(); cmd.ExecuteNonQuery();
             }
-            ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, 29, transaction);
+            ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, 30, transaction);
             ControllerDatabaseMaintenance.ValidateMaintenanceChainSchema(connection,transaction);
             ControllerDatabaseMaintenance.ValidateSyncProofSchema(connection,transaction);
             ControllerDatabaseMaintenance.ValidateRestoreStateSchema(connection, transaction);
@@ -109,7 +110,7 @@ public sealed partial class ControllerDatabase : IDisposable
                 invalidateRuntimeProofs.ExecuteNonQuery();
             }
             transaction.Commit();
-            ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, 29);
+            ControllerDatabaseMaintenance.ValidateCanonicalSchema(connection, 30);
             ControllerDatabaseMaintenance.ValidateRestoreStateSchema(connection);
             ControllerDatabaseMaintenance.ValidateRecoverySchema(connection);
             ControllerDatabaseMaintenance.ValidateMachineProfileSchema(connection);
@@ -260,16 +261,45 @@ public sealed partial class ControllerDatabase : IDisposable
         var hardware = NormalizeReportedHardware(request.Hardware);
         // Existing identities bypass admission budgets and never rewrite administrator data.
         string? existingApprovalStatus = null;
-        using (var lookup = Command("SELECT public_key, approval_status FROM machines WHERE machine_id=$id", ("$id", request.MachineId)))
+        var existingDeleted = false;
+        using (var lookup = Command("SELECT public_key, approval_status, deleted_at_unix_ms FROM machines WHERE machine_id=$id", ("$id", request.MachineId)))
         {
             lookup.Transaction = transaction;
             using var row = lookup.ExecuteReader();
             if (row.Read()) {
                 if (row.GetString(0) != request.PublicKey) throw new UnauthorizedAccessException("Identity conflict");
                 existingApprovalStatus = row.GetString(1);
+                existingDeleted = !row.IsDBNull(2);
             }
         }
         if (existingApprovalStatus is not null) {
+            if (existingDeleted) {
+                // A deleted machine returns only through a fresh administrator install ticket. It
+                // keeps its identity but comes back as pending with the same reinstall reset, so
+                // the admin reviews and approves it again instead of it silently reappearing.
+                var reviveTicketHash = GetEnrollmentTicketHash(enrollmentTicket);
+                if (reviveTicketHash is null) throw new UnauthorizedAccessException("A valid enrollment ticket is required");
+                var reviveNow = clock.GetUtcNow().ToUnixTimeMilliseconds();
+                using (var consume = Command("DELETE FROM agent_enrollment_tickets WHERE token_hash=$hash AND expires_at_unix_ms > $now", ("$hash", reviveTicketHash), ("$now", reviveNow))) {
+                    consume.Transaction = transaction;
+                    if (consume.ExecuteNonQuery() != 1) throw new UnauthorizedAccessException("Enrollment ticket is invalid, expired or already used");
+                }
+                var reviveCutoff = reviveNow - (long)TimeSpan.FromMinutes(1).TotalMilliseconds;
+                using (var cleanup = Command("DELETE FROM enrollment_admissions WHERE admitted_at <= $cutoff", ("$cutoff", reviveCutoff))) {
+                    cleanup.Transaction = transaction; cleanup.ExecuteNonQuery();
+                }
+                using (var capacity = Command("SELECT (SELECT COUNT(*) FROM machines WHERE approval_status='pending' AND deleted_at_unix_ms IS NULL), (SELECT COUNT(*) FROM enrollment_admissions)")) {
+                    capacity.Transaction = transaction;
+                    using var counts = capacity.ExecuteReader(); counts.Read();
+                    if (counts.GetInt64(0) + 1 > policy.MaxPending || counts.GetInt64(1) >= policy.NewPerMinute)
+                        throw new EnrollmentCapacityException();
+                }
+                using (var admission = Command("INSERT INTO enrollment_admissions(admitted_at) VALUES($at)", ("$at", reviveNow))) {
+                    admission.Transaction = transaction; admission.ExecuteNonQuery();
+                }
+                OverwriteMachineRecordAfterReinstall(transaction, request, hardware);
+                return new(request.MachineId, "pending");
+            }
             // Re-enrollment keeps the administrator display name, price and approval; only the
             // Agent-reported hardware profile may be refreshed. A deliberate reinstall is different:
             // it replaced the installation and asks for the machine record to be overwritten.
@@ -289,7 +319,7 @@ public sealed partial class ControllerDatabase : IDisposable
         using (var cleanup = Command("DELETE FROM enrollment_admissions WHERE admitted_at <= $cutoff", ("$cutoff", cutoff))) {
             cleanup.Transaction = transaction; cleanup.ExecuteNonQuery();
         }
-        using (var capacity = Command("SELECT (SELECT COUNT(*) FROM machines WHERE approval_status='pending'), (SELECT COUNT(*) FROM enrollment_admissions)")) {
+        using (var capacity = Command("SELECT (SELECT COUNT(*) FROM machines WHERE approval_status='pending' AND deleted_at_unix_ms IS NULL), (SELECT COUNT(*) FROM enrollment_admissions)")) {
             capacity.Transaction = transaction;
             using var counts = capacity.ExecuteReader(); counts.Read();
             if (counts.GetInt64(0) >= policy.MaxPending || counts.GetInt64(1) >= policy.NewPerMinute)
@@ -315,7 +345,7 @@ public sealed partial class ControllerDatabase : IDisposable
     /// </summary>
     private void OverwriteMachineRecordAfterReinstall(SqliteTransaction transaction,EnrollmentRequest request,HardwareInfo? hardware) {
         var displayName=string.IsNullOrWhiteSpace(hardware?.Hostname)?null:hardware!.Hostname;
-        using var update=Command("UPDATE machines SET local_ip=$ip,mac_address=$mac,moonlight_port=$moon,sunshine_port=$sun,display_name=CASE WHEN $name IS NULL THEN display_name ELSE $name END,approval_status='pending',approved_by=NULL,approved_at=NULL,vnc_local_ip=NULL,availability='rentable',clearing_until_unix_ms=NULL,sunshine_credential_revision=0,revision=revision+1 WHERE machine_id=$id",
+        using var update=Command("UPDATE machines SET local_ip=$ip,mac_address=$mac,moonlight_port=$moon,sunshine_port=$sun,display_name=CASE WHEN $name IS NULL THEN display_name ELSE $name END,approval_status='pending',approved_by=NULL,approved_at=NULL,vnc_local_ip=NULL,availability='rentable',clearing_until_unix_ms=NULL,deleted_at_unix_ms=NULL,deleted_by=NULL,sunshine_credential_revision=0,revision=revision+1 WHERE machine_id=$id",
             ("$ip",request.LocalIp),("$mac",request.MacAddress),("$moon",request.MoonlightPort),("$sun",request.SunshinePort),
             ("$name",displayName is null?(object)DBNull.Value:displayName),("$id",request.MachineId));
         update.Transaction=transaction;
@@ -335,7 +365,7 @@ public sealed partial class ControllerDatabase : IDisposable
             using var transaction=connection.BeginTransaction();
             using(var cleanup=Command("DELETE FROM admin_vnc_sessions WHERE (used_at_unix_ms IS NULL AND expires_at_unix_ms <= $now) OR (used_at_unix_ms IS NOT NULL AND ended_at_unix_ms IS NULL AND used_at_unix_ms <= $abandoned) OR ended_at_unix_ms <= $old",("$now",nowMs),("$abandoned",now.AddHours(-1).AddMinutes(-5).ToUnixTimeMilliseconds()),("$old",now.AddDays(-30).ToUnixTimeMilliseconds()))) {cleanup.Transaction=transaction;cleanup.ExecuteNonQuery();}
             string address;DateTimeOffset lastSeen;
-            using(var machine=Command("SELECT m.vnc_local_ip,h.last_seen,m.approval_status FROM machines m JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id",("$id",machineId))) {
+            using(var machine=Command("SELECT m.vnc_local_ip,h.last_seen,m.approval_status FROM machines m JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",("$id",machineId))) {
                 machine.Transaction=transaction;using var row=machine.ExecuteReader();
                 if(!row.Read()||row.IsDBNull(0)||row.GetString(2)!="approved")throw new UnauthorizedAccessException("Machine must be approved and have an administrator-confirmed VNC target");
                 address=row.GetString(0);lastSeen=DateTimeOffset.Parse(row.GetString(1));
@@ -350,7 +380,7 @@ public sealed partial class ControllerDatabase : IDisposable
     public IPAddress ValidateAdminVncTargetProbe(string machineId,string? targetAddress) {
         Identifier(machineId);var address=AdminVncTargetAddress.Parse(targetAddress);lock(gate) {
             var now=clock.GetUtcNow();
-            using var machine=Command("SELECT h.last_seen FROM machines m JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id",("$id",machineId));
+            using var machine=Command("SELECT h.last_seen FROM machines m JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",("$id",machineId));
             using var row=machine.ExecuteReader();
             if(!row.Read())throw new UnauthorizedAccessException("Machine is not currently reachable");
             var lastSeen=DateTimeOffset.Parse(row.GetString(0));
@@ -369,7 +399,7 @@ public sealed partial class ControllerDatabase : IDisposable
             }
             if(!string.Equals(allowedOrigin,requestOrigin,StringComparison.Ordinal))throw new UnauthorizedAccessException("VNC session origin is invalid");
             string address;DateTimeOffset lastSeen;
-            using(var machine=Command("SELECT m.vnc_local_ip,h.last_seen,m.approval_status FROM machines m JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id",("$id",machineId))) {
+            using(var machine=Command("SELECT m.vnc_local_ip,h.last_seen,m.approval_status FROM machines m JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",("$id",machineId))) {
                 machine.Transaction=transaction;using var row=machine.ExecuteReader();if(!row.Read()||row.IsDBNull(0)||row.GetString(2)!="approved")throw new UnauthorizedAccessException("Machine must be approved and have an administrator-confirmed VNC target");address=row.GetString(0);lastSeen=DateTimeOffset.Parse(row.GetString(1));
             }
             if(lastSeen>now||now-lastSeen>TimeSpan.FromSeconds(20)||!IsPrivateNetworkAddress(address))throw new UnauthorizedAccessException("Machine is not currently reachable on a private network");
@@ -428,8 +458,10 @@ public sealed partial class ControllerDatabase : IDisposable
         // public rental list uses OperationalState and never offers an online idle machine.
         return (readiness,"onlineIdle",readiness=="ready"&&appliedRevision==revision);
     }
-    public MachineDto[] List() => List(null);
-    private MachineDto[] List(SqliteTransaction? existingTransaction) {lock(gate) {
+    public MachineDto[] List() => List(null, false);
+    /// <summary>Deleted (retired) machines for the admin recycle view.</summary>
+    public MachineDto[] ListDeleted() => List(null, true);
+    private MachineDto[] List(SqliteTransaction? existingTransaction, bool deletedOnly=false) {lock(gate) {
         // Read heartbeat, configuration acknowledgment and allocation from the same SQLite snapshot.
         var now=clock.GetUtcNow();
         var restoreQuarantined = IsRestoreQuarantined(existingTransaction);
@@ -438,7 +470,7 @@ public sealed partial class ControllerDatabase : IDisposable
             if(existingTransaction is null) {using var tx=connection.BeginTransaction();ExpireUnstartedAgentUpdates(tx,now.ToUnixTimeMilliseconds());tx.Commit();}
             else ExpireUnstartedAgentUpdates(existingTransaction,now.ToUnixTimeMilliseconds());
         }
-        using var cmd=Command("SELECT m.machine_id,m.approval_status,m.display_name,m.hourly_price,m.local_ip,m.mac_address,m.moonlight_port,m.sunshine_port,m.revision,m.approved_by,m.approved_at,h.last_seen,h.boot_id,h.readiness,EXISTS(SELECT 1 FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1),a.applied_revision,m.vnc_local_ip,p.last_proven_version,(SELECT COUNT(*) FROM admin_vnc_sessions v WHERE v.machine_id=m.machine_id AND v.used_at_unix_ms IS NOT NULL AND v.ended_at_unix_ms IS NULL AND v.used_at_unix_ms > $activeVncSince),d.diagnostics_json,COALESCE(c.held,0),o.operation_id,o.target_version,o.status,p.last_proven_runtime_epoch,p.last_proven_tick,m.hostname,m.cpu,m.gpu,m.ram_bytes,m.sunshine_credential_revision,m.parsec_enabled,EXISTS(SELECT 1 FROM machine_parsec_state s WHERE s.machine_id=m.machine_id AND s.available=1),m.availability,m.clearing_until_unix_ms,(SELECT l.state FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),(SELECT l.boot_id FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),(SELECT l.wake_requested_at_unix_ms FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),m.image_url,(SELECT l.expires_at FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id LEFT JOIN machine_config_acks a ON a.machine_id=m.machine_id LEFT JOIN machine_readiness_diagnostics d ON d.machine_id=m.machine_id LEFT JOIN agent_sync_proof_state p ON p.machine_id=m.machine_id LEFT JOIN agent_maintenance_chains c ON c.chain_id=(SELECT c1.chain_id FROM agent_maintenance_chains c1 WHERE c1.machine_id=m.machine_id ORDER BY c1.held DESC,c1.rowid DESC LIMIT 1) LEFT JOIN agent_update_operations o ON o.operation_id=c.current_head_operation_id ORDER BY m.machine_id",("$activeVncSince",now.AddHours(-1).ToUnixTimeMilliseconds()));
+        using var cmd=Command("SELECT m.machine_id,m.approval_status,m.display_name,m.hourly_price,m.local_ip,m.mac_address,m.moonlight_port,m.sunshine_port,m.revision,m.approved_by,m.approved_at,h.last_seen,h.boot_id,h.readiness,EXISTS(SELECT 1 FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1),a.applied_revision,m.vnc_local_ip,p.last_proven_version,(SELECT COUNT(*) FROM admin_vnc_sessions v WHERE v.machine_id=m.machine_id AND v.used_at_unix_ms IS NOT NULL AND v.ended_at_unix_ms IS NULL AND v.used_at_unix_ms > $activeVncSince),d.diagnostics_json,COALESCE(c.held,0),o.operation_id,o.target_version,o.status,p.last_proven_runtime_epoch,p.last_proven_tick,m.hostname,m.cpu,m.gpu,m.ram_bytes,m.sunshine_credential_revision,m.parsec_enabled,EXISTS(SELECT 1 FROM machine_parsec_state s WHERE s.machine_id=m.machine_id AND s.available=1),m.availability,m.clearing_until_unix_ms,(SELECT l.state FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),(SELECT l.boot_id FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),(SELECT l.wake_requested_at_unix_ms FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),m.image_url,(SELECT l.expires_at FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1 LIMIT 1),m.deleted_at_unix_ms,m.deleted_by FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id LEFT JOIN machine_config_acks a ON a.machine_id=m.machine_id LEFT JOIN machine_readiness_diagnostics d ON d.machine_id=m.machine_id LEFT JOIN agent_sync_proof_state p ON p.machine_id=m.machine_id LEFT JOIN agent_maintenance_chains c ON c.chain_id=(SELECT c1.chain_id FROM agent_maintenance_chains c1 WHERE c1.machine_id=m.machine_id ORDER BY c1.held DESC,c1.rowid DESC LIMIT 1) LEFT JOIN agent_update_operations o ON o.operation_id=c.current_head_operation_id ORDER BY m.machine_id".Replace("ORDER BY m.machine_id",deletedOnly?"WHERE m.deleted_at_unix_ms IS NOT NULL ORDER BY m.machine_id":"WHERE m.deleted_at_unix_ms IS NULL ORDER BY m.machine_id"),("$activeVncSince",now.AddHours(-1).ToUnixTimeMilliseconds()));
         cmd.Transaction=existingTransaction;
         using var r=cmd.ExecuteReader(); var rows=new List<MachineDto>();
         while(r.Read()) {
@@ -447,7 +479,7 @@ public sealed partial class ControllerDatabase : IDisposable
             DateTimeOffset? clearingUntil=r.IsDBNull(34)?null:DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(34));
             var rentability=EvaluateRentability(r.GetString(1),r.GetString(33),r.GetInt64(8),now,seen,r.IsDBNull(13)?null:r.GetString(13),clearingUntil is null?null:clearingUntil.Value.ToUnixTimeMilliseconds(),r.GetInt64(14)!=0,r.IsDBNull(35)?null:r.GetString(35),r.IsDBNull(36)?null:r.GetString(36),r.IsDBNull(37)?null:r.GetInt64(37),r.GetInt64(20)!=0,appliedRevision,restoreQuarantined);
             var mac=r.GetString(5);
-            rows.Add(new MachineDto(r.GetString(0),r.GetString(1),r.GetString(2),r.GetInt64(3),r.GetString(4),mac,r.GetInt32(6),r.GetInt32(7),r.GetInt64(8),seen,r.IsDBNull(12)?null:r.GetString(12),rentability.Readiness,r.IsDBNull(17)?null:r.GetString(17),r.IsDBNull(9)?null:r.GetString(9),r.IsDBNull(10)?null:DateTimeOffset.Parse(r.GetString(10))) {AppliedConfigRevision=appliedRevision,VncLocalIp=r.IsDBNull(16)?null:r.GetString(16),ActiveAdminVncSessions=r.GetInt32(18),CanRent=rentability.CanRent,AllocationHeld=r.GetInt64(14)!=0,ReadinessDiagnostics=r.IsDBNull(19)?null:JsonSerializer.Deserialize<ReadinessDiagnostic[]>(r.GetString(19)),AgentUpdateOperationId=r.IsDBNull(21)?null:r.GetString(21),AgentUpdateTargetVersion=r.IsDBNull(22)?null:r.GetString(22),AgentUpdateStatus=r.IsDBNull(23)?null:r.GetString(23),Hostname=OptionalReportedProfileText(r,26),Cpu=OptionalReportedProfileText(r,27),Gpu=OptionalReportedProfileText(r,28),RamBytes=r.GetInt64(29),AppliedSunshineCredentialRevision=r.GetInt64(30),ParsecEnabled=r.GetInt64(31)!=0,ParsecAvailable=r.GetInt64(32)!=0,Availability=r.GetString(33),OperationalState=rentability.OperationalState,ClearingUntilUtc=clearingUntil,WakeReady=!string.IsNullOrWhiteSpace(mac),ImageUrl=OptionalReportedProfileText(r,38),ActiveLeaseExpiresAtUtc=r.IsDBNull(39)?null:DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(39))});
+            rows.Add(new MachineDto(r.GetString(0),r.GetString(1),r.GetString(2),r.GetInt64(3),r.GetString(4),mac,r.GetInt32(6),r.GetInt32(7),r.GetInt64(8),seen,r.IsDBNull(12)?null:r.GetString(12),rentability.Readiness,r.IsDBNull(17)?null:r.GetString(17),r.IsDBNull(9)?null:r.GetString(9),r.IsDBNull(10)?null:DateTimeOffset.Parse(r.GetString(10))) {AppliedConfigRevision=appliedRevision,VncLocalIp=r.IsDBNull(16)?null:r.GetString(16),ActiveAdminVncSessions=r.GetInt32(18),CanRent=rentability.CanRent,AllocationHeld=r.GetInt64(14)!=0,ReadinessDiagnostics=r.IsDBNull(19)?null:JsonSerializer.Deserialize<ReadinessDiagnostic[]>(r.GetString(19)),AgentUpdateOperationId=r.IsDBNull(21)?null:r.GetString(21),AgentUpdateTargetVersion=r.IsDBNull(22)?null:r.GetString(22),AgentUpdateStatus=r.IsDBNull(23)?null:r.GetString(23),Hostname=OptionalReportedProfileText(r,26),Cpu=OptionalReportedProfileText(r,27),Gpu=OptionalReportedProfileText(r,28),RamBytes=r.GetInt64(29),AppliedSunshineCredentialRevision=r.GetInt64(30),ParsecEnabled=r.GetInt64(31)!=0,ParsecAvailable=r.GetInt64(32)!=0,Availability=r.GetString(33),OperationalState=rentability.OperationalState,ClearingUntilUtc=clearingUntil,WakeReady=!string.IsNullOrWhiteSpace(mac),ImageUrl=OptionalReportedProfileText(r,38),ActiveLeaseExpiresAtUtc=r.IsDBNull(39)?null:DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(39)),DeletedAtUtc=r.IsDBNull(40)?null:DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(40)),DeletedBy=r.IsDBNull(41)?null:r.GetString(41)});
         }
         r.Close();
         for(var i=0;i<rows.Count;i++){var row=rows[i];rows[i]=row with {PublicKeyFingerprint=Convert.ToHexString(SHA256.HashData(Convert.FromBase64String(PublicKey(row.MachineId)!)))};}

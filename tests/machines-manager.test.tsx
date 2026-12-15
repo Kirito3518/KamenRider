@@ -682,6 +682,128 @@ describe("MachinesManager dashboard", () => {
     expect(machineReads).toBe(2);
   });
 
+  it("deletes an offline idle machine only after typing its name and sends the expected revision", async () => {
+    let deleteBody: unknown = null;
+    let deleted = false;
+    const target = machineFixture({
+      machineId: "retire-pc",
+      displayName: "Retire PC",
+      lastSeenAt: "2026-11-07T11:00:00.000Z",
+      configRevision: 7,
+      allocationHeld: false,
+      operationalState: "available",
+    });
+    fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === MACHINES_URL) return jsonResponse(deleted ? [] : [target]);
+      if (url === "/api/admin/machines/retire-pc/delete" && init?.method === "POST") {
+        deleteBody = JSON.parse(String(init.body));
+        deleted = true;
+        return jsonResponse({ status: "deleted" });
+      }
+      unexpectedUrls.push(url);
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<MachinesManager actorId="test-admin" />);
+    await screen.findByText("retire-pc");
+    await openSettings("retire-pc");
+
+    const openDelete = await screen.findByRole("button", { name: "ลบเครื่อง" });
+    await waitFor(() => expect((openDelete as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(openDelete);
+
+    const confirmDialog = await screen.findByRole("alertdialog");
+    const confirmButton = within(confirmDialog).getByRole("button", { name: "ลบเครื่อง" });
+    expect((confirmButton as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(within(confirmDialog).getByLabelText("พิมพ์ชื่อเครื่องเพื่อยืนยัน"), { target: { value: "Retire" } });
+    expect((confirmButton as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(confirmDialog).getByLabelText("พิมพ์ชื่อเครื่องเพื่อยืนยัน"), { target: { value: "Retire PC" } });
+    expect((confirmButton as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => expect(deleteBody).toEqual({ expectedRevision: 7 }));
+    expect(await screen.findByText(/ลบเครื่อง Retire PC แล้ว/)).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("disables deletion with a reason while the machine is online or rented", async () => {
+    machinesResponse = [
+      machineFixture({ machineId: "online-pc", displayName: "Online PC" }),
+      machineFixture({
+        machineId: "busy-pc",
+        displayName: "Busy PC",
+        lastSeenAt: "2026-11-07T11:00:00.000Z",
+        allocationHeld: true,
+        operationalState: "busy",
+      }),
+    ];
+
+    render(<MachinesManager actorId="test-admin" />);
+    await screen.findByText("online-pc");
+
+    await openSettings("online-pc");
+    const onlineDelete = await screen.findByRole("button", { name: "ลบเครื่อง" });
+    expect((onlineDelete as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/เครื่องยังออนไลน์อยู่/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "ปิด" }));
+
+    await openSettings("busy-pc");
+    const busyDelete = await screen.findByRole("button", { name: "ลบเครื่อง" });
+    expect((busyDelete as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/เครื่องกำลังเช่าหรือมีรายการเช่าค้างอยู่/)).toBeDefined();
+  });
+
+  it("loads deleted machines on demand and restores one", async () => {
+    const active = machineFixture({ machineId: "active-pc", displayName: "Active PC" });
+    const removed = machineFixture({
+      machineId: "old-pc",
+      displayName: "Old PC",
+      deletedAtUtc: "2026-11-07T10:00:00.000Z",
+      deletedBy: "admin-1",
+      configRevision: 4,
+      lastSeenAt: "2026-11-07T09:00:00.000Z",
+    });
+    let deletedReads = 0;
+    let restoreBody: unknown = null;
+    let restored = false;
+    fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === MACHINES_URL) {
+        return jsonResponse(restored ? [active, { ...removed, deletedAtUtc: null, deletedBy: null }] : [active]);
+      }
+      if (url === `${MACHINES_URL}?deleted=1`) {
+        deletedReads++;
+        return jsonResponse(restored ? [] : [removed]);
+      }
+      if (url === "/api/admin/machines/old-pc/restore" && init?.method === "POST") {
+        restoreBody = JSON.parse(String(init.body));
+        restored = true;
+        return jsonResponse({ status: "restored" });
+      }
+      unexpectedUrls.push(url);
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<MachinesManager actorId="test-admin" />);
+    await screen.findByText("active-pc");
+    expect(deletedReads).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /เครื่องที่ลบแล้ว/ }));
+    expect(await screen.findByText("old-pc")).toBeDefined();
+    expect(deletedReads).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "กู้คืนเครื่อง old-pc" }));
+    const confirmDialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(confirmDialog).getByRole("button", { name: "กู้คืน" }));
+
+    await waitFor(() => expect(restoreBody).toEqual({ expectedRevision: 4 }));
+    expect(await screen.findByText(/กู้คืนเครื่อง Old PC แล้ว/)).toBeDefined();
+    await waitFor(() => expect(deletedReads).toBe(2));
+    expect(await screen.findByText("Old PC")).toBeDefined();
+  });
+
   it("exposes the four settings tabs and links PC Control without calling its endpoints", async () => {
     machinesResponse = [machineFixture({ machineId: "boundary-pc", displayName: "Boundary PC" })];
 

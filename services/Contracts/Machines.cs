@@ -54,7 +54,14 @@ public record MachineDto(string MachineId, string ApprovalStatus, string Display
     public DateTimeOffset? ClearingUntilUtc { get; init; }
     /// <summary>True when the machine is offline and the Controller can send Wake-on-LAN.</summary>
     public bool WakeReady { get; init; }
+    /// <summary>When an administrator removed the machine from service (null while active).</summary>
+    public DateTimeOffset? DeletedAtUtc { get; init; }
+    /// <summary>Administrator who removed the machine from service; null while active.</summary>
+    public string? DeletedBy { get; init; }
 }
+
+/// <summary>Deletes (retires) or restores an approved machine; the revision guards stale admin screens.</summary>
+public record MachineDeletionRequest(long ExpectedRevision);
 
 public record MachineIdentityConfirmation(string Fingerprint);
 public record AgentReleasePublication(string Version, string Channel, string ReleaseNotes, string PackageSha256, string PackagePath, long PackageSizeBytes,

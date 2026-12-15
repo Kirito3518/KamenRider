@@ -6,6 +6,7 @@ import { AlertTriangle, Download, Monitor, RefreshCw } from "lucide-react";
 import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
 import { AgentInstallDialog } from "@/components/admin/machines/agent-install-dialog";
 import { ApprovedMachinesTable } from "@/components/admin/machines/approved-machines-table";
+import { DeletedMachines } from "@/components/admin/machines/deleted-machines";
 import {
   MachineSettingsDialog,
   type MachineMetadataInput,
@@ -31,6 +32,8 @@ async function responseError(response: Response, fallback: string) {
 
 export function MachinesManager({ actorId }: { actorId: string }) {
   const [machines, setMachines] = useState<Machine[] | null>(null);
+  const [deletedMachines, setDeletedMachines] = useState<Machine[] | null>(null);
+  const [deletedLoading, setDeletedLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [now, setNow] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -57,6 +60,21 @@ export function MachinesManager({ actorId }: { actorId: string }) {
       if (signal?.aborted || run !== latestLoad.current) return false;
       setLoadError(cause instanceof Error && cause.message ? cause.message : "โหลดข้อมูลเครื่องไม่ได้");
       return false;
+    }
+  }, []);
+
+  // Deleted machines are loaded lazily when the recycle section is opened so the live polling
+  // loop stays untouched for the common case.
+  const loadDeleted = useCallback(async () => {
+    setDeletedLoading(true);
+    try {
+      const response = await fetch("/api/admin/machines?deleted=1", { cache: "no-store" });
+      if (!response.ok) throw new Error("โหลดรายการเครื่องที่ลบแล้วไม่ได้");
+      setDeletedMachines((await response.json()) as Machine[]);
+    } catch {
+      toast.error("โหลดรายการเครื่องที่ลบแล้วไม่สำเร็จ");
+    } finally {
+      setDeletedLoading(false);
     }
   }, []);
 
@@ -138,6 +156,34 @@ export function MachinesManager({ actorId }: { actorId: string }) {
     await load();
   }
 
+  async function deleteMachine(machine: Machine, expectedRevision: number) {
+    const response = await fetch(`/api/admin/machines/${encodeURIComponent(machine.machineId)}/delete`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedRevision }),
+    });
+    if (!response.ok) throw await responseError(response, "ลบเครื่องไม่สำเร็จ");
+    setSettingsTarget(null);
+    setMessage(`ลบเครื่อง ${machine.displayName || machine.machineId} แล้ว — กู้คืนได้จากส่วน "เครื่องที่ลบแล้ว"`);
+    toast.success("ลบเครื่องแล้ว");
+    await load();
+    if (deletedMachines !== null) await loadDeleted();
+  }
+
+  async function restoreMachine(machine: Machine) {
+    const response = await fetch(`/api/admin/machines/${encodeURIComponent(machine.machineId)}/restore`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedRevision: machine.configRevision }),
+    });
+    if (!response.ok) throw await responseError(response, "กู้คืนเครื่องไม่สำเร็จ");
+    setMessage(`กู้คืนเครื่อง ${machine.displayName || machine.machineId} แล้ว`);
+    toast.success("กู้คืนเครื่องแล้ว");
+    await Promise.all([load(), loadDeleted()]);
+  }
+
   const settingsMachine = machines?.find((machine) => machine.machineId === settingsTarget?.machineId) ?? null;
   const settingsMode: MachineSettingsMode = settingsTarget?.mode ?? "settings";
 
@@ -208,6 +254,13 @@ export function MachinesManager({ actorId }: { actorId: string }) {
             onOpenSettings={(machineId) => setSettingsTarget({ machineId, mode: "settings" })}
             onOpenInstall={() => setInstallOpen(true)}
           />
+
+          <DeletedMachines
+            machines={deletedMachines}
+            loading={deletedLoading}
+            onLoad={() => void loadDeleted()}
+            onRestore={restoreMachine}
+          />
         </>
       )}
 
@@ -231,6 +284,7 @@ export function MachinesManager({ actorId }: { actorId: string }) {
         }}
         onSave={saveMachineSettings}
         onReject={rejectMachine}
+        onDelete={deleteMachine}
         onUpdated={load}
         onApprove={approveMachine}
       />

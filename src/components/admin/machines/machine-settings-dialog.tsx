@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Activity, Bot, Network, Settings2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Activity, Bot, Network, Settings2, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { AgentUpdateControl } from "@/components/admin/agent-update-control";
 import { MachineDiagnostics } from "@/components/admin/machines/machine-diagnostics";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -73,6 +73,37 @@ type NetworkCheck =
   | { state: "supported" | "unsupported"; targetAddress: string; checkedAt: number }
   | { state: "error"; targetAddress: string };
 
+const activeAgentUpdateStatuses = new Set([
+  "awaitingInstaller",
+  "installing",
+  "awaitingHeartbeat",
+  "rollingBack",
+]);
+
+/** Mirrors the Controller's deletion guards so the button explains why it is unavailable. */
+function deleteBlockReason(machine: Machine, now: number) {
+  if (
+    machine.allocationHeld === true ||
+    ["preparing", "booting", "awaitingPower", "busy", "ending"].includes(
+      machine.operationalState ?? "",
+    )
+  )
+    return "เครื่องกำลังเช่าหรือมีรายการเช่าค้างอยู่ — ต้องรอให้การเช่าจบก่อน";
+  if (
+    machine.lastSeenAt &&
+    Number.isFinite(Date.parse(machine.lastSeenAt)) &&
+    (Date.parse(machine.lastSeenAt) > now ||
+      now - Date.parse(machine.lastSeenAt) <= 20_000)
+  )
+    return "เครื่องยังออนไลน์อยู่ — ปิดเครื่องและรอให้ออฟไลน์ก่อนลบ";
+  if (
+    machine.agentUpdateStatus &&
+    activeAgentUpdateStatuses.has(machine.agentUpdateStatus)
+  )
+    return "มี Agent update กำลังทำงานอยู่ — รอให้เสร็จก่อน";
+  return "";
+}
+
 function errorMessage(cause: unknown, fallback: string) {
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }
@@ -138,6 +169,7 @@ function GeneralTab({
   disabled,
   approveMode,
   onReject,
+  onDelete,
 }: {
   machine: Machine;
   draft: SettingsDraft;
@@ -149,13 +181,21 @@ function GeneralTab({
   disabled: boolean;
   approveMode: boolean;
   onReject: (machine: Machine) => Promise<void>;
+  onDelete: (machine: Machine, expectedRevision: number) => Promise<void>;
 }) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [rejectError, setRejectError] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
   const pending = isPendingMachine(machine);
   const previewUrl = isValidImageUrl(draft.imageUrl) ? draft.imageUrl.trim() : "";
+  const deleteName = machine.displayName || machine.machineId;
+  const deleteBlocked = deleteBlockReason(machine, Date.now());
+  const deleteConfirmValid = deleteConfirm.trim() === deleteName;
 
   async function rejectMachine() {
     if (rejecting) return;
@@ -168,6 +208,20 @@ function GeneralTab({
       setRejectError(errorMessage(cause, "ปฏิเสธเครื่องไม่สำเร็จ"));
     } finally {
       setRejecting(false);
+    }
+  }
+
+  async function deleteMachine() {
+    if (deleting || deleteBlocked || !deleteConfirmValid) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete(machine, machine.configRevision);
+      setDeleteOpen(false);
+    } catch (cause) {
+      setDeleteError(errorMessage(cause, "ลบเครื่องไม่สำเร็จ"));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -333,6 +387,88 @@ function GeneralTab({
           </div>
         </div>
       ) : null}
+
+      {!pending ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+              <Trash2 aria-hidden className="size-4" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <p className="font-medium">ลบเครื่องออกจากระบบ</p>
+              <p className="text-sm text-muted-foreground">
+                ซ่อนเครื่องจากหน้าเช่าและ PC Control และตัดการเชื่อมต่อของ Agent
+                — ประวัติการเช่า การเงิน และ audit ยังถูกเก็บไว้ และกู้คืนได้จากส่วน
+                &ldquo;เครื่องที่ลบแล้ว&rdquo; ในหน้าเครื่องและ Agent
+              </p>
+              {deleteBlocked ? (
+                <p className="text-sm text-destructive">{deleteBlocked}</p>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={disabled || deleting || Boolean(deleteBlocked)}
+              onClick={() => {
+                setDeleteConfirm("");
+                setDeleteError("");
+                setDeleteOpen(true);
+              }}
+            >
+              <Trash2 data-icon="inline-start" />
+              ลบเครื่อง
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <AlertDialog open={deleteOpen} onOpenChange={(next) => { if (!deleting) setDeleteOpen(next); }}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>ยืนยันการลบเครื่อง</AlertDialogTitle>
+            <AlertDialogDescription>
+              เครื่อง {deleteName} จะถูกซ่อนจากทุกระบบ และ Agent จะไม่สามารถเชื่อมต่อได้อีก
+              จนกว่าจะกู้คืนหรือติดตั้งใหม่ — ประวัติการเช่า การเงิน และ audit จะไม่ถูกลบ
+              พิมพ์ชื่อเครื่องด้านล่างเพื่อยืนยัน
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Field>
+            <FieldLabel htmlFor="machine-delete-confirm">พิมพ์ชื่อเครื่องเพื่อยืนยัน</FieldLabel>
+            <Input
+              id="machine-delete-confirm"
+              autoComplete="off"
+              value={deleteConfirm}
+              placeholder={deleteName}
+              disabled={deleting}
+              onChange={(event) => setDeleteConfirm(event.target.value)}
+            />
+            <FieldDescription>พิมพ์ &ldquo;{deleteName}&rdquo; ให้ตรงทุกตัวอักษร</FieldDescription>
+          </Field>
+          {deleteError ? (
+            <Alert variant="destructive">
+              <AlertTitle>ลบเครื่องไม่สำเร็จ</AlertTitle>
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>ไม่ใช่ตอนนี้</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleting || !deleteConfirmValid || Boolean(deleteBlocked)}
+              onClick={(event) => {
+                event.preventDefault();
+                void deleteMachine();
+              }}
+            >
+              {deleting ? <Spinner data-icon="inline-start" /> : null}
+              ลบเครื่อง
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={rejectOpen} onOpenChange={(next) => { if (!rejecting) setRejectOpen(next); }}>
         <AlertDialogContent size="sm">
@@ -567,6 +703,7 @@ export function MachineSettingsDialog({
   onOpenChange,
   onSave,
   onReject,
+  onDelete,
   onUpdated,
   onApprove,
 }: {
@@ -577,6 +714,7 @@ export function MachineSettingsDialog({
   onOpenChange: (open: boolean) => void;
   onSave: (machine: Machine, input: MachineMetadataInput) => Promise<void>;
   onReject: (machine: Machine) => Promise<void>;
+  onDelete: (machine: Machine, expectedRevision: number) => Promise<void>;
   onUpdated: () => Promise<boolean>;
   onApprove?: (machine: Machine) => Promise<void>;
 }) {
@@ -751,6 +889,7 @@ export function MachineSettingsDialog({
                     disabled={saving || approving}
                     approveMode={approveMode}
                     onReject={onReject}
+                    onDelete={onDelete}
                   />
                 </TabsContent>
                 <TabsContent value="network" keepMounted className="min-h-80">

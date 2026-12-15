@@ -268,7 +268,7 @@ public sealed partial class ControllerDatabase
 
     private SyncMachine? ReadSyncMachine(SqliteTransaction tx, string machineId)
     {
-        using var command = Command("SELECT m.revision,m.moonlight_port,m.sunshine_port,EXISTS(SELECT 1 FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1),m.approval_status FROM machines m WHERE m.machine_id=$machine", ("$machine", machineId));
+        using var command = Command("SELECT m.revision,m.moonlight_port,m.sunshine_port,EXISTS(SELECT 1 FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1),m.approval_status FROM machines m WHERE m.machine_id=$machine AND m.deleted_at_unix_ms IS NULL", ("$machine", machineId));
         command.Transaction = tx;
         using var row = command.ExecuteReader();
         return row.Read() ? new(row.GetInt64(0), row.GetInt32(1), row.GetInt32(2), row.GetInt64(3) != 0, row.GetString(4)) : null;

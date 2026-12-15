@@ -83,7 +83,7 @@ public sealed partial class ControllerDatabase {
             var scope="create:"+userId; var fp=JsonSerializer.Serialize(new {machineId,durationSeconds});
             var prior=PriorRequest(tx,scope,idempotencyKey,fp);
             if(prior is not null) {var existing=FindLease(tx,prior)!.Dto;tx.Commit();return existing;}
-            using(var eligibility=LeaseCommand(tx,"SELECT m.approval_status,m.availability,m.clearing_until_unix_ms,h.last_seen,m.local_ip,m.mac_address,EXISTS(SELECT 1 FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1),EXISTS(SELECT 1 FROM agent_maintenance_chains c WHERE c.machine_id=m.machine_id AND c.held=1) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id",("$id",machineId))) {
+            using(var eligibility=LeaseCommand(tx,"SELECT m.approval_status,m.availability,m.clearing_until_unix_ms,h.last_seen,m.local_ip,m.mac_address,EXISTS(SELECT 1 FROM leases l WHERE l.machine_id=m.machine_id AND l.allocation_held=1),EXISTS(SELECT 1 FROM agent_maintenance_chains c WHERE c.machine_id=m.machine_id AND c.held=1) FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",("$id",machineId))) {
                 using var row=eligibility.ExecuteReader();
                 if(!row.Read())throw new InvalidOperationException("Machine is not currently rentable");
                 if(row.GetString(1)!="rentable"||row.GetInt64(6)!=0||row.GetInt64(7)!=0)
@@ -112,7 +112,7 @@ public sealed partial class ControllerDatabase {
             if(lease is null||lease.Dto.UserId!=userId){tx.Commit();return null;}
             if(lease.Dto.State!="preparing"||lease.Boot is not null){tx.Commit();return lease.Dto.CanRequestPower||lease.Dto.WakeRequestedAtUtc is not null?new(rentalId,lease.Dto.MachineId,"",false,lease.Dto):null;}
             if(lease.PreparationDeadline<=now.ToUnixTimeMilliseconds()){tx.Commit();return null;}
-            using var machine=LeaseCommand(tx,"SELECT m.availability,m.clearing_until_unix_ms,m.mac_address,h.last_seen FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id",("$id",lease.Dto.MachineId));
+            using var machine=LeaseCommand(tx,"SELECT m.availability,m.clearing_until_unix_ms,m.mac_address,h.last_seen FROM machines m LEFT JOIN machine_heartbeats h ON h.machine_id=m.machine_id WHERE m.machine_id=$id AND m.deleted_at_unix_ms IS NULL",("$id",lease.Dto.MachineId));
             using var row=machine.ExecuteReader();
             if(!row.Read()||row.GetString(0)!="rentable"){tx.Commit();return null;}
             if(!row.IsDBNull(1)&&row.GetInt64(1)>now.ToUnixTimeMilliseconds()){tx.Commit();return null;}

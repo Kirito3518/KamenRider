@@ -43,6 +43,9 @@ test("machine API session boundaries, validation, redaction and controller failu
   assert.equal((await call("/my-leases")).status, 401);
   assert.equal((await call("/my-leases/rental-1/extend", { additionalSeconds: 60, expectedRevision: 1, idempotencyKey: "unauthenticated" })).status, 401);
   assert.equal((await call("/admin/machines/pc/approve", {})).status, 401);
+  assert.equal((await call("/admin/machines/pc/delete", { expectedRevision: 1 })).status, 401);
+  assert.equal((await call("/admin/machines/pc/restore", { expectedRevision: 1 })).status, 401);
+  assert.equal((await call("/admin/machines?deleted=1")).status, 401);
   assert.equal((await call("/admin/vnc-ticket", { machineId: "pc" })).status, 401);
   assert.equal((await call("/admin/vnc-target-check", { machineId: "pc", targetAddress: "10.0.0.8" })).status, 401);
   assert.equal((await call("/machines")).status, 503);
@@ -93,6 +96,21 @@ test("machine API session boundaries, validation, redaction and controller failu
         makeControllerMachine({ machineId: "truthy-can-rent", displayName: "truthy-can-rent", canRent: 1 }),
         makeControllerMachine({ machineId: "missing-can-rent", displayName: "missing-can-rent", canRent: undefined }),
       ]));
+      return;
+    }
+    if (req.url === "/internal/machines/deleted") {
+      res.end(JSON.stringify([
+        makeControllerMachine({
+          machineId: "old-pc",
+          displayName: "Old PC",
+          deletedAtUtc: "2026-11-07T10:00:00Z",
+          deletedBy: "admin-1",
+        }),
+      ]));
+      return;
+    }
+    if (req.method === "POST" && /^\/internal\/machines\/[^/]+\/(delete|restore)$/.test(req.url)) {
+      res.end(JSON.stringify({ status: req.url.endsWith("/delete") ? "deleted" : "restored" }));
       return;
     }
     const extendMatch = req.url.match(/^\/internal\/leases\/([^/]+)\/extend$/);
@@ -284,6 +302,28 @@ test("machine API session boundaries, validation, redaction and controller failu
     const adminMachines = await call("/admin/machines", undefined, cookie);
     assert.equal(adminMachines.status, 200);
     assert.equal((await adminMachines.json())[0].vncLocalIp, "192.168.1.5");
+    await t.test("deletion and restore routes forward the Admin actor and expected revision", async () => {
+      const deleteResponse = await call("/admin/machines/pc/delete", { expectedRevision: 1 }, cookie);
+      assert.equal(deleteResponse.status, 200);
+      const deleteRequest = seen.at(-1);
+      assert.equal(deleteRequest.url, "/internal/machines/pc/delete");
+      assert.equal(deleteRequest.headers["x-authenticated-actor-id"], created.user.id);
+      assert.equal(deleteRequest.headers["x-authenticated-actor-role"], "admin");
+      assert.deepEqual(deleteRequest.body, { expectedRevision: 1 });
+      assert.equal((await call("/admin/machines/pc/delete", {}, cookie)).status, 400);
+      assert.equal((await call("/admin/machines/pc/delete", { expectedRevision: "x" }, cookie)).status, 400);
+
+      const deletedList = await call("/admin/machines?deleted=1", undefined, cookie);
+      assert.equal(deletedList.status, 200);
+      assert.equal((await deletedList.json())[0].deletedBy, "admin-1");
+
+      const restoreResponse = await call("/admin/machines/old-pc/restore", { expectedRevision: 2 }, cookie);
+      assert.equal(restoreResponse.status, 200);
+      const restoreRequest = seen.at(-1);
+      assert.equal(restoreRequest.url, "/internal/machines/old-pc/restore");
+      assert.deepEqual(restoreRequest.body, { expectedRevision: 2 });
+      assert.equal((await call("/admin/machines/old-pc/restore", {}, cookie)).status, 400);
+    });
     assert.equal((await call("/admin/vnc-ticket", { machineId: " " }, cookie)).status, 400);
     const vncTicket = await call("/admin/vnc-ticket", { machineId: "pc" }, cookie);
     assert.equal(vncTicket.status, 200);
