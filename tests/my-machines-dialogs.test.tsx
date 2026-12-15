@@ -176,32 +176,52 @@ describe("MoonlightDialog", () => {
     expect(await screen.findByText("จับคู่สำเร็จ")).toBeDefined();
   });
 
-  it("keeps the PIN form disabled until a pairing slot appears", async () => {
+  it("shows the PIN form immediately without waiting for a pairing slot", async () => {
     let offer: unknown = null;
     let offerRequests = 0;
-    fetchSpy.mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input) !== "/api/my-leases/rental-1/pair")
-        throw new Error(`Unexpected request: ${String(input)}`);
-      offerRequests += 1;
-      if (offerRequests >= 2)
-        offer = {
-          pairingIds: ["foundation-sunshine-single-pending-slot"],
-          validUntilUtc: FUTURE,
-        };
-      return response(offer);
-    });
+    fetchSpy.mockImplementation(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/my-leases/rental-1/pair" && init?.method !== "POST") {
+          offerRequests += 1;
+          // The first background poll returns nothing; the submit-time refresh finds the slot.
+          if (offerRequests >= 2)
+            offer = {
+              pairingIds: ["foundation-sunshine-single-pending-slot"],
+              validUntilUtc: FUTURE,
+            };
+          return response(offer);
+        }
+        if (url === "/api/my-leases/rental-1/pair" && init?.method === "POST") {
+          const body = JSON.parse(String(init.body));
+          expect(body.pairingId).toBe(
+            "foundation-sunshine-single-pending-slot",
+          );
+          expect(body.pin).toBe("1234");
+          return response({ commandId: "command-1", status: "queued" });
+        }
+        if (url === "/api/my-leases/rental-1/pair/command-1")
+          return response({ commandId: "command-1", status: "succeeded" });
+        throw new Error(`Unexpected request: ${url}`);
+      },
+    );
 
     renderDialog();
 
-    expect(
-      await screen.findByText(/กำลังรอคำขอจับคู่จาก Moonlight/),
-    ).toBeDefined();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2_500);
-    });
-
+    // No waiting-for-pairing-request placeholder: the PIN field is available right away.
     expect(await screen.findByLabelText("PIN 4 หลัก")).toBeDefined();
+    expect(
+      screen.queryByText(/กำลังรอคำขอจับคู่จาก Moonlight/),
+    ).toBeNull();
+    expect(screen.queryByText(/กำลังตรวจหาคำขอจับคู่/)).toBeNull();
+    expect(screen.queryByText(/โหลดช่องจับคู่ไม่สำเร็จ/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("PIN 4 หลัก"), {
+      target: { value: "1234" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "ยืนยัน PIN" }));
+
+    expect(await screen.findByText("จับคู่สำเร็จ")).toBeDefined();
   });
 
   it("warns about a stale address and handles clipboard failures", async () => {

@@ -63,8 +63,6 @@ export function MoonlightDialog({
   const stale = lease.connection?.stale === true;
 
   const [offer, setOffer] = useState<Offer>(null);
-  const [offerLoading, setOfferLoading] = useState(true);
-  const [offerError, setOfferError] = useState("");
   const [pairingId, setPairingId] = useState("");
   const [pin, setPin] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -86,7 +84,9 @@ export function MoonlightDialog({
     commandStatus === "expired";
   const pinValid = /^\d{4}$/.test(pin);
   const pinInvalid = pin.length > 0 && !pinValid;
-  const canSubmit = Boolean(offer && pairingId && pinValid) && !submitting;
+  // The PIN field is always available: the host uses its single Sunshine pairing slot, so a
+  // renter never has to wait for the slot poll before they can type the PIN shown by Moonlight.
+  const canSubmit = pinValid && !submitting;
 
   useEffect(() => {
     return () => {
@@ -95,8 +95,9 @@ export function MoonlightDialog({
     };
   }, []);
 
-  // Discover the pending Moonlight pairing slot automatically while the dialog is open
-  // and no PIN command has been queued yet.
+  // Discover the pending Moonlight pairing slot in the background so a multi-slot offer can be
+  // chosen explicitly. The form never waits for this poll: without an offer the submit falls
+  // back to the single Foundation Sunshine slot.
   useEffect(() => {
     if (!open || commandStarted) return;
     let cancelled = false;
@@ -107,16 +108,12 @@ export function MoonlightDialog({
         const next = await leaseApi<Offer>(base);
         if (cancelled) return;
         setOffer(next);
-        setOfferError("");
-        setOfferLoading(false);
         setPairingId((current) => {
           const ids = next?.pairingIds ?? [];
           return current && ids.includes(current) ? current : (ids[0] ?? "");
         });
-      } catch (error) {
-        if (cancelled) return;
-        setOfferError(leaseErrorMessage(error));
-        setOfferLoading(false);
+      } catch {
+        // Slot discovery is best effort; the PIN form keeps working with the default slot.
       } finally {
         offerRequestInFlight.current = false;
       }
@@ -184,12 +181,28 @@ export function MoonlightDialog({
   }
 
   async function submit() {
-    if (!offer || !pairingId || !pinValid || submitting) return;
+    if (!pinValid || submitting) return;
     setSubmitting(true);
     setMessage("");
     try {
+      let selectedId = offer ? (pairingId || offer.pairingIds[0] || "") : "";
+      if (!selectedId) {
+        // The renter may press the button before the background slot poll lands (or while it is
+        // briefly empty): refresh once, then fall back to the single Sunshine pairing slot.
+        try {
+          const latest = await leaseApi<Offer>(base);
+          if (latest) {
+            setOffer(latest);
+            selectedId = latest.pairingIds[0] ?? "";
+            setPairingId(selectedId);
+          }
+        } catch {
+          // A failed refresh is not the PIN's fault; the submit below reports the real conflict.
+        }
+      }
+      if (!selectedId) selectedId = foundationSunshineSlot;
       const result = await leaseApi<PairingCommandStatus>(base, {
-        pairingId,
+        pairingId: selectedId,
         pin,
         idempotencyKey: crypto.randomUUID(),
       });
@@ -211,8 +224,6 @@ export function MoonlightDialog({
     setCommandStatus(null);
     setMessage("");
     setPin("");
-    setOfferError("");
-    setOfferLoading(true);
   }
 
   return (
@@ -224,8 +235,6 @@ export function MoonlightDialog({
       onOpenChangeComplete={(next) => {
         if (next) return;
         setOffer(null);
-        setOfferLoading(true);
-        setOfferError("");
         setPairingId("");
         setPin("");
         setSubmitting(false);
@@ -336,10 +345,10 @@ export function MoonlightDialog({
               </p>
             ) : null}
           </div>
-        ) : offer ? (
+        ) : (
           <div className="flex flex-col gap-4">
             <FieldGroup className="gap-4">
-              {offer.pairingIds.length > 1 ? (
+              {offer && offer.pairingIds.length > 1 ? (
                 <Field>
                   <FieldLabel htmlFor="moonlight-slot">อุปกรณ์ที่จับคู่</FieldLabel>
                   <Select
@@ -363,12 +372,7 @@ export function MoonlightDialog({
                     ใช้ได้ถึง {formatRentalDateTime(offer.validUntilUtc)}
                   </FieldDescription>
                 </Field>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  พบคำขอจับคู่แล้ว · ใช้ได้ถึง{" "}
-                  {formatRentalDateTime(offer.validUntilUtc)}
-                </p>
-              )}
+              ) : null}
               <Field data-invalid={pinInvalid}>
                 <FieldLabel htmlFor="moonlight-pin">PIN 4 หลัก</FieldLabel>
                 <Input
@@ -416,29 +420,6 @@ export function MoonlightDialog({
                 {message}
               </p>
             ) : null}
-          </div>
-        ) : offerError ? (
-          <Alert variant="destructive">
-            <AlertTitle>โหลดช่องจับคู่ไม่สำเร็จ</AlertTitle>
-            <AlertDescription>{offerError}</AlertDescription>
-          </Alert>
-        ) : offerLoading ? (
-          <p
-            role="status"
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-          >
-            <Spinner />
-            กำลังตรวจหาคำขอจับคู่จาก Moonlight…
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2 rounded-2xl border border-dashed p-4">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <Spinner />
-              กำลังรอคำขอจับคู่จาก Moonlight
-            </p>
-            <p className="text-sm text-muted-foreground">
-              เปิด Moonlight แล้วเพิ่มเครื่องด้วยที่อยู่ด้านบน ระบบจะตรวจพบคำขอจับคู่ให้อัตโนมัติ
-            </p>
           </div>
         )}
 
