@@ -40,6 +40,14 @@ export type RentalHistoryEntry = {
   refundNote?: string | null;
   /** Reason a pending rental payment was rejected/refunded, when present. */
   rejectReason?: string | null;
+  /** Whether the base charge was regular hourly time or a fixed package. */
+  pricingMode?: "regular" | "package";
+  /** Base discount from hourly promotion rules (packages keep their fixed price). */
+  discountSatang?: number;
+  /** Snapshot of the package name, when pricingMode is package. */
+  packageName?: string | null;
+  /** Snapshot of the package's unused-time refund policy. */
+  packageRefundPolicy?: "prorated" | "none" | null;
 };
 
 export type RentalDisplayState =

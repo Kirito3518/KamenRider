@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatBalance } from "@/lib/money";
+import { rentalRefundPolicyLabels } from "@/lib/rental-promotion-types";
 import {
   formatRentalDateTime,
   formatRentalDuration,
@@ -75,7 +76,7 @@ export function RentalDetailDialog({
               <dd>{formatRentalDuration(entry.bookedSeconds + entry.extensionSeconds)}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">ราคา/ชั่วโมง</dt>
+              <dt className="text-muted-foreground">ราคา/ชั่วโมง (ราคาปกติ)</dt>
               <dd>
                 {entry.hourlyPriceSatang === null
                   ? "—"
@@ -83,7 +84,33 @@ export function RentalDetailDialog({
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">ชำระ</dt>
+              <dt className="text-muted-foreground">รูปแบบราคา</dt>
+              <dd>
+                {entry.pricingMode === "package"
+                  ? `แพ็กเกจเหมา${entry.packageName ? ` · ${entry.packageName}` : ""}`
+                  : "ราคาปกติรายชั่วโมง"}
+              </dd>
+            </div>
+            {entry.pricingMode === "package" ? (
+              <div>
+                <dt className="text-muted-foreground">นโยบายคืนเงินแพ็กเกจ</dt>
+                <dd>
+                  {entry.packageRefundPolicy
+                    ? rentalRefundPolicyLabels[entry.packageRefundPolicy]
+                    : "—"}
+                </dd>
+              </div>
+            ) : null}
+            {(entry.discountSatang ?? 0) > 0 ? (
+              <div>
+                <dt className="text-muted-foreground">ส่วนลดรายชั่วโมง</dt>
+                <dd className="text-status-available">
+                  {formatBalance(entry.discountSatang ?? 0)}
+                </dd>
+              </div>
+            ) : null}
+            <div>
+              <dt className="text-muted-foreground">ชำระรวม</dt>
               <dd>
                 {entry.paidSatang === null ? "—" : formatBalance(entry.paidSatang)}
               </dd>

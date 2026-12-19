@@ -128,7 +128,8 @@ export function ExtendRentalDialog({
             ต่อเวลา {lease.machineDisplayName || lease.machineId}
           </DialogTitle>
           <DialogDescription>
-            หักค่าเช่าตามชั่วโมงที่ต่อทันที และคืนเงินตามเวลาที่ไม่ได้ใช้เมื่อสิ้นสุดการเช่า
+            หักค่าเช่าตามชั่วโมงที่ต่อด้วยราคาปกติรายชั่วโมง ไม่ใช้ส่วนลดและไม่ใช่แพ็กเกจ
+            · คืนเงินตามเวลาที่ไม่ได้ใช้เมื่อสิ้นสุดการเช่า
           </DialogDescription>
         </DialogHeader>
 

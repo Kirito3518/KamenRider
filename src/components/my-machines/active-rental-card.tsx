@@ -32,6 +32,7 @@ import {
   formatRentalDateTime,
   formatRentalDuration,
 } from "@/lib/rental-history";
+import { rentalRefundPolicyLabels } from "@/lib/rental-promotion-types";
 import type { Lease } from "@/lib/machine-contracts";
 import { ExtendRentalDialog } from "@/components/my-machines/extend-rental-dialog";
 import { CancelRentalButton } from "@/components/my-machines/cancel-rental-button";
@@ -273,6 +274,7 @@ export function ActiveRentalCard({
     lease.state === "active" &&
     lease.pendingRevision === null &&
     lease.payment?.extendable === true;
+  const paymentDiscountSatang = lease.payment?.discountSatang ?? 0;
   const extendDisabledReason =
     !lease.payment
       ? "รายการนี้ไม่มีข้อมูลการชำระเงิน จึงต่อเวลาไม่ได้"
@@ -385,6 +387,33 @@ export function ActiveRentalCard({
               />
             </dl>
           </div>
+
+          {lease.payment?.pricingMode === "package" ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-muted/35 p-3 text-sm">
+              <Badge variant="secondary">
+                แพ็กเกจ {formatRentalDuration(lease.payment.durationSeconds)}
+              </Badge>
+              <span className="font-medium">
+                {lease.payment.packageName || "แพ็กเกจเหมา"}
+              </span>
+              {lease.payment.packageRefundPolicy ? (
+                <span className="text-xs text-muted-foreground">
+                  {rentalRefundPolicyLabels[lease.payment.packageRefundPolicy]}
+                </span>
+              ) : null}
+              <span className="w-full text-xs text-muted-foreground">
+                ค่าต่อเวลาเป็นราคาปกติ ไม่ใช่แพ็กเกจและไม่รับส่วนลดรายชั่วโมง
+              </span>
+            </div>
+          ) : lease.payment && paymentDiscountSatang > 0 ? (
+            <p className="rounded-2xl border bg-muted/35 p-3 text-sm">
+              ประหยัด{" "}
+              <span className="font-semibold text-status-available">
+                {formatBalance(paymentDiscountSatang)}
+              </span>{" "}
+              จากส่วนลดรายชั่วโมง · ค่าต่อเวลาเป็นราคาปกติ
+            </p>
+          ) : null}
 
           {lease.connection?.stale ? (
             <Alert>

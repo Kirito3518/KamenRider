@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MonitorX } from "lucide-react";
+import { MonitorX, TicketPercent } from "lucide-react";
 import toast from "react-hot-toast";
 import { Navbar } from "@/components/ui/layout/Navbar";
 import { Footer } from "@/components/ui/layout/Footer";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -25,6 +27,12 @@ import {
 } from "@/components/ui/empty";
 import { useLandingMotion } from "@/hooks/use-landing-motion";
 import { useRentalMachines } from "@/hooks/use-rental-machines";
+import { useRentalPromotions } from "@/hooks/use-rental-promotions";
+import {
+  eligibleDiscountsForMachine,
+  eligiblePackagesForMachine,
+} from "@/components/rent/rental-promotion-client";
+import { formatBalance } from "@/lib/money";
 import {
   filterMachines,
   type MachineFilter,
@@ -52,6 +60,9 @@ export function RentalBrowser() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rentTriggerRef = useRef<HTMLButtonElement>(null);
   const { machines: rentalMachines, loading, live, error, serverTimeOffsetMs } = useRentalMachines();
+  const { data: promotions } = useRentalPromotions();
+  const activeDiscounts = promotions?.discounts ?? [];
+  const activePackages = promotions?.packages ?? [];
   const selected =
     selectedId === null
       ? null
@@ -81,6 +92,16 @@ export function RentalBrowser() {
   };
   const results = filterMachines(rentalMachines, filter, sort);
   const loadMessage = error ?? "";
+
+  function promotionBadgesFor(machineId: string) {
+    const badges: string[] = [];
+    const discount = eligibleDiscountsForMachine(promotions, machineId)[0];
+    if (discount) badges.push(`ลดสูงสุด ${discount.discountPercent}%`);
+    const pkg = eligiblePackagesForMachine(promotions, machineId)[0];
+    if (pkg)
+      badges.push(`แพ็กเกจ ${pkg.hours} ชม. · ${formatBalance(pkg.priceSatang)}`);
+    return badges;
+  }
 
   function resetFilters() {
     setFilter("all");
@@ -153,6 +174,30 @@ export function RentalBrowser() {
             {loadMessage}
           </p>
         ) : null}
+        {!loading && activeDiscounts.length + activePackages.length > 0 ? (
+          <Alert className="mt-6">
+            <TicketPercent aria-hidden />
+            <AlertTitle>โปรโมชั่นวันนี้</AlertTitle>
+            <AlertDescription>
+              <div className="flex flex-wrap gap-1.5">
+                {activeDiscounts.map((rule) => (
+                  <Badge key={`discount:${rule.id}`} variant="secondary">
+                    {rule.name} · ลด {rule.discountPercent}%
+                  </Badge>
+                ))}
+                {activePackages.map((rule) => (
+                  <Badge key={`package:${rule.id}`} variant="outline">
+                    {rule.name} · {rule.hours} ชม. {formatBalance(rule.priceSatang)}
+                  </Badge>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                เลือกใช้ราคาปกติหรือแพ็กเกจได้ตอนชำระเงิน
+                · ส่วนลดรายชั่วโมงคิดตามเวลาที่ชำระเงินและแสดงเป็นรายชั่วโมงก่อนยืนยัน
+              </p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
         {loading ? (
           <LoadingRegion label="กำลังโหลดรายการเครื่อง" className="mt-9">
             <CardsGridSkeleton
@@ -222,6 +267,7 @@ export function RentalBrowser() {
                           key={machine.id}
                           machine={machine}
                           clockOffsetMs={serverTimeOffsetMs ?? 0}
+                          promotionBadges={promotionBadgesFor(machine.id)}
                           onSelect={(selectedMachine, trigger) => {
                             rentTriggerRef.current = trigger;
                             setSelectedId(selectedMachine.id);

@@ -83,6 +83,10 @@ export type LeasePaymentInfo = {
   refundedSatang: number;
   /** False for leases created before paid rentals existed (no payment record). */
   extendable: boolean;
+  pricingMode?: "regular" | "package";
+  discountSatang?: number;
+  packageName?: string | null;
+  packageRefundPolicy?: "prorated" | "none" | null;
 };
 export type Lease = {
   agent?: AgentHeartbeat;

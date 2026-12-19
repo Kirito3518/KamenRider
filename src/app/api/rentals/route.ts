@@ -1,8 +1,10 @@
-import { ControllerError } from "@/lib/controller-client";
-import { integer, machineApi, segment, text } from "@/lib/machine-api";
+import { machineApi, segment, text } from "@/lib/machine-api";
 import type { Machine } from "@/lib/machine-contracts";
+import { rentalPaymentErrorResponse } from "@/lib/rental-http";
 import {
-  MAX_RENTAL_HOURS,
+  parseRentalPricingSelection,
+} from "@/lib/rental-promotion-types";
+import {
   RentalPaymentError,
   chargeRental,
   confirmRentalPayment,
@@ -30,25 +32,6 @@ import {
 } from "@/lib/rental-service";
 import { fillLegacyLeasePaymentIds } from "@/lib/legacy-lease-payments";
 
-const noStore = { "Cache-Control": "no-store" };
-
-function rentalErrorResponse(error: unknown) {
-  if (error instanceof RentalPaymentError)
-    return Response.json(
-      { error: error.message, code: error.code },
-      { status: error.status, headers: noStore },
-    );
-  if (error instanceof ControllerError && error.status === 503)
-    return Response.json(
-      {
-        error: "ระบบเช่ายังไม่ตอบสนอง กรุณาลองใหม่",
-        code: "controller-unavailable",
-      },
-      { status: 503, headers: noStore },
-    );
-  return null;
-}
-
 function bodyRecord(body: unknown) {
   if (!body || typeof body !== "object" || Array.isArray(body))
     throw new TypeError("Invalid request");
@@ -63,13 +46,22 @@ export function POST(request: Request) {
       const body = bodyRecord(await request.json());
       if (
         Object.keys(body).some(
-          (key) => !["machineId", "hours", "requestId"].includes(key),
+          (key) =>
+            !["machineId", "requestId", "pricing", "pricingFingerprint"].includes(
+              key,
+            ),
         )
       )
         throw new TypeError("Unexpected request field");
       const machineId = text(body.machineId);
-      const hours = integer(body.hours, 1, MAX_RENTAL_HOURS);
       const requestId = text(body.requestId);
+      const pricing = parseRentalPricingSelection(body.pricing);
+      if (!pricing) throw new TypeError("Invalid pricing");
+      if (
+        typeof body.pricingFingerprint !== "string" ||
+        !/^[0-9a-f]{64}$/.test(body.pricingFingerprint)
+      )
+        throw new TypeError("Invalid pricing fingerprint");
 
       const machines = await call<Machine[]>("/internal/machines");
       const machine = machines.find((item) => item.machineId === machineId);
@@ -86,7 +78,8 @@ export function POST(request: Request) {
         machineId,
         machineName: machine.displayName || machineId,
         hourlyPriceSatang: machine.hourlyPriceMinorUnits,
-        hours,
+        selection: pricing,
+        pricingFingerprint: body.pricingFingerprint,
         requestId,
       });
 
@@ -125,7 +118,7 @@ export function POST(request: Request) {
       );
     },
     false,
-    rentalErrorResponse,
+    rentalPaymentErrorResponse,
   );
 }
 

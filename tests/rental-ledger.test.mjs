@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import Database from "better-sqlite3";
+import { buildRegularQuote } from "../src/lib/rental-pricing.ts";
+
+const VALID_FINGERPRINT = "a".repeat(64);
+
+/** Builds a regular-pricing selection + fingerprint for no-discount tests. */
+function regularTerms(hourlyPriceSatang, hours) {
+  const quote = buildRegularQuote({
+    hourlyPriceSatang,
+    hours,
+    startMs: Date.parse("2026-11-18T03:00:00.000Z"),
+    rules: [],
+  });
+  return {
+    selection: { kind: "regular", hours },
+    pricingFingerprint: quote.pricingFingerprint,
+  };
+}
 
 function fixture(balanceSatang = 100_000) {
   const db = new Database(":memory:");
@@ -36,7 +53,7 @@ function createPaid(db, api, options = {}) {
     machineId: "pc-1",
     machineName: "PC ONE",
     hourlyPriceSatang: 4000,
-    hours: options.hours ?? 1,
+    ...regularTerms(4000, options.hours ?? 1),
     requestId: options.requestId ?? request(),
     now: options.now,
   });
@@ -47,12 +64,14 @@ function createPaid(db, api, options = {}) {
 }
 
 function createConfirmed(db, api, options = {}) {
+  const hourlyPriceSatang = options.hourlyPriceSatang ?? 4000;
+  const hours = options.hours ?? 1;
   const charged = api.chargeRental(db, {
     userId: "renter",
     machineId: "pc-1",
     machineName: "PC ONE",
-    hourlyPriceSatang: options.hourlyPriceSatang ?? 4000,
-    hours: options.hours ?? 1,
+    hourlyPriceSatang,
+    ...regularTerms(hourlyPriceSatang, hours),
     requestId: options.requestId ?? request(),
     now: options.now,
   });
@@ -64,12 +83,13 @@ test("rental charge debits a whole-baht amount and is idempotent per request id"
   const db = fixture();
   try {
     const requestId = request();
+    const terms = regularTerms(4000, 2);
     const first = api.chargeRental(db, {
       userId: "renter",
       machineId: "pc-1",
       machineName: "PC ONE",
       hourlyPriceSatang: 4000,
-      hours: 2,
+      ...terms,
       requestId,
     });
     assert.equal(first.payment.amountSatang, 8000);
@@ -84,7 +104,7 @@ test("rental charge debits a whole-baht amount and is idempotent per request id"
       machineId: "pc-1",
       machineName: "PC ONE",
       hourlyPriceSatang: 4000,
-      hours: 2,
+      ...terms,
       requestId,
     });
     assert.equal(repeated.repeated, true);
@@ -99,7 +119,7 @@ test("rental charge debits a whole-baht amount and is idempotent per request id"
           machineId: "pc-1",
           machineName: "PC ONE",
           hourlyPriceSatang: 4000,
-          hours: 3,
+          ...regularTerms(4000, 3),
           requestId,
         }),
       /รหัสคำขอซ้ำ/,
@@ -120,7 +140,7 @@ test("rental charge rejects fractional prices, partial hours and insufficient ba
           machineId: "pc-1",
           machineName: "PC ONE",
           hourlyPriceSatang: 4250,
-          hours: 1,
+          ...regularTerms(4250, 1),
           requestId: request(),
         }),
       /จำนวนเต็มบาท/,
@@ -132,10 +152,11 @@ test("rental charge rejects fractional prices, partial hours and insufficient ba
           machineId: "pc-1",
           machineName: "PC ONE",
           hourlyPriceSatang: 4000,
-          hours: 1.5,
+          selection: { kind: "regular", hours: 1.5 },
+          pricingFingerprint: VALID_FINGERPRINT,
           requestId: request(),
         }),
-      /จำนวนชั่วโมง/,
+      /ตัวเลือกราคา/,
     );
     let insufficient;
     assert.throws(
@@ -145,7 +166,7 @@ test("rental charge rejects fractional prices, partial hours and insufficient ba
           machineId: "pc-1",
           machineName: "PC ONE",
           hourlyPriceSatang: 4000,
-          hours: 1,
+          ...regularTerms(4000, 1),
           requestId: request(),
         }),
       (error) => {

@@ -103,6 +103,10 @@ function baseEntry(
     netSatang: paidSatang === null ? null : rentalNetSatang({ paidSatang, refundedSatang }),
     refundNote: payment?.refundNote ?? null,
     rejectReason: payment?.rejectReason ?? null,
+    pricingMode: payment?.pricingMode,
+    discountSatang: payment?.discountSatang,
+    packageName: payment?.packageName ?? null,
+    packageRefundPolicy: payment?.packageRefundPolicy ?? null,
   };
   return entry;
 }

@@ -64,6 +64,7 @@ vi.mock("@/lib/legacy-lease-payments", () => ({
 }));
 
 import { POST as postExtend } from "@/app/api/my-leases/[rentalId]/extend/route";
+import { buildRegularQuote } from "@/lib/rental-pricing";
 import {
   chargeRental,
   confirmRentalPayment,
@@ -101,12 +102,19 @@ function extensionRow(db: Database.Database) {
 }
 
 function seedPayment(db: Database.Database, hours = 1) {
+  const quote = buildRegularQuote({
+    hourlyPriceSatang: 4_000,
+    hours,
+    startMs: Date.parse("2026-11-18T03:00:00.000Z"),
+    rules: [],
+  });
   const charged = chargeRental(db, {
     userId: "renter-1",
     machineId: "pc-1",
     machineName: "PC ONE",
     hourlyPriceSatang: 4_000,
-    hours,
+    selection: { kind: "regular", hours },
+    pricingFingerprint: quote.pricingFingerprint,
     requestId: crypto.randomUUID(),
   });
   return confirmRentalPayment(db, charged.payment.id);

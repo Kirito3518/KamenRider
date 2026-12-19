@@ -31,6 +31,7 @@ vi.mock("@/lib/controller-client", () => ({
 
 import { GET as getRentals, POST as postRentals } from "@/app/api/rentals/route";
 import { GET as getAdminRentals } from "@/app/api/admin/rentals/route";
+import { buildRegularQuote } from "@/lib/rental-pricing";
 import {
   chargeRental,
   confirmRentalPayment,
@@ -50,6 +51,28 @@ const MACHINE = {
 const session = { user: { id: "renter-1", role: "user" } };
 const adminSession = { user: { id: "admin-1", role: "admin" } };
 
+function regularQuote(hours: number, hourlyPriceSatang = 1_000) {
+  return buildRegularQuote({
+    hourlyPriceSatang,
+    hours,
+    startMs: Date.parse("2026-11-18T03:00:00.000Z"),
+    rules: [],
+  });
+}
+
+function regularBody(
+  hours = 1,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    machineId: "pc-1",
+    requestId: crypto.randomUUID(),
+    pricing: { kind: "regular", hours },
+    pricingFingerprint: regularQuote(hours).pricingFingerprint,
+    ...overrides,
+  };
+}
+
 function request(body?: unknown, origin = "http://localhost", path = "/api/rentals") {
   return new Request(`http://localhost${path}`, {
     method: body === undefined ? "GET" : "POST",
@@ -64,7 +87,8 @@ function seedPayment(db: Database.Database, requestId = crypto.randomUUID()) {
     machineId: "pc-1",
     machineName: "PC ONE",
     hourlyPriceSatang: 1_000,
-    hours: 1,
+    selection: { kind: "regular", hours: 1 },
+    pricingFingerprint: regularQuote(1).pricingFingerprint,
     requestId,
   });
   return confirmRentalPayment(db, charged.payment.id);
@@ -144,27 +168,26 @@ describe("POST /api/rentals", () => {
 
   it("requires a session and a trusted origin", async () => {
     h.session = null;
-    expect((await postRentals(request({ machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() }))).status).toBe(401);
+    expect((await postRentals(request(regularBody()))).status).toBe(401);
     expect(h.controllerRequest).not.toHaveBeenCalled();
 
     h.session = session;
     const crossOrigin = await postRentals(
-      request(
-        { machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() },
-        "https://evil.example",
-      ),
+      request(regularBody(), "https://evil.example"),
     );
     expect(crossOrigin.status).toBe(403);
     expect(h.controllerRequest).not.toHaveBeenCalled();
   });
 
-  it("validates whole hours and the request id before charging", async () => {
+  it("validates whole hours, the pricing shape and the request id before charging", async () => {
     for (const body of [
-      { machineId: "pc-1", hours: 0, requestId: crypto.randomUUID() },
-      { machineId: "pc-1", hours: 25, requestId: crypto.randomUUID() },
-      { machineId: "pc-1", hours: 1.5, requestId: crypto.randomUUID() },
-      { machineId: "pc-1", hours: 1, requestId: "not-a-uuid" },
-      { machineId: "pc-1", hours: 1, requestId: crypto.randomUUID(), extra: true },
+      { ...regularBody(1), pricing: { kind: "regular", hours: 0 } },
+      { ...regularBody(1), pricing: { kind: "regular", hours: 25 } },
+      { ...regularBody(1), pricing: { kind: "regular", hours: 1.5 } },
+      { ...regularBody(1), requestId: "not-a-uuid" },
+      { ...regularBody(1), hours: 1 },
+      { ...regularBody(1), pricingFingerprint: "bad" },
+      { ...regularBody(1), pricing: { kind: "regular", hours: 1, extra: true } },
     ]) {
       const response = await postRentals(request(body));
       expect(response.status).toBe(400);
@@ -173,12 +196,13 @@ describe("POST /api/rentals", () => {
   });
 
   it("charges the owner, creates the Controller lease and confirms the payment", async () => {
-    const requestId = crypto.randomUUID();
-    const response = await postRentals(request({ machineId: "pc-1", hours: 2, requestId }));
-    const body = await response.json();
+    const body = regularBody(2);
+    const requestId = body.requestId;
+    const response = await postRentals(request(body));
+    const result = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toMatchObject({ state: "preparing", balanceSatang: 98_000, repeated: false });
+    expect(result).toMatchObject({ state: "preparing", balanceSatang: 98_000, repeated: false });
     expect(await payment(h.db!)).toMatchObject({
       status: "confirmed",
       amount_satang: 2_000,
@@ -192,10 +216,10 @@ describe("POST /api/rentals", () => {
       userId: "renter-1",
       machineId: "pc-1",
       durationSeconds: 7_200,
-      idempotencyKey: body.rentalId,
+      idempotencyKey: result.rentalId,
     });
 
-    const repeated = await postRentals(request({ machineId: "pc-1", hours: 2, requestId }));
+    const repeated = await postRentals(request({ ...body, requestId }));
     expect(repeated.status).toBe(200);
     expect(balance(h.db!)).toBe(98_000);
     expect(
@@ -212,9 +236,7 @@ describe("POST /api/rentals", () => {
 
   it("returns 402 without creating a lease when the balance is insufficient", async () => {
     h.db!.prepare("UPDATE user SET balanceSatang = 500 WHERE id = 'renter-1'").run();
-    const response = await postRentals(
-      request({ machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() }),
-    );
+    const response = await postRentals(request(regularBody(1)));
     const body = await response.json();
     expect(response.status).toBe(402);
     expect(body.code).toBe("insufficient-funds");
@@ -227,9 +249,7 @@ describe("POST /api/rentals", () => {
     h.controllerRequest.mockImplementation(async (path: string) =>
       path === "/internal/machines" ? [{ ...MACHINE, canRent: false }] : Promise.reject(new h.ControllerError(404)),
     );
-    const response = await postRentals(
-      request({ machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() }),
-    );
+    const response = await postRentals(request(regularBody(1)));
     expect(response.status).toBe(409);
     expect(payment(h.db!)).toBeUndefined();
     expect(balance(h.db!)).toBe(100_000);
@@ -239,9 +259,7 @@ describe("POST /api/rentals", () => {
     h.controllerRequest.mockImplementation(async (path: string) =>
       path === "/internal/machines" ? [{ ...MACHINE, hourlyPriceMinorUnits: 1_050 }] : Promise.reject(new h.ControllerError(404)),
     );
-    const response = await postRentals(
-      request({ machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() }),
-    );
+    const response = await postRentals(request(regularBody(1)));
     expect(response.status).toBe(409);
     expect(payment(h.db!)).toBeUndefined();
   });
@@ -251,9 +269,7 @@ describe("POST /api/rentals", () => {
       if (path === "/internal/machines") return [MACHINE];
       throw new h.ControllerError(409);
     });
-    const response = await postRentals(
-      request({ machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() }),
-    );
+    const response = await postRentals(request(regularBody(1)));
     expect(response.status).toBe(409);
     expect(await payment(h.db!)).toMatchObject({ status: "rejected", refunded_satang: 1_000 });
     expect(balance(h.db!)).toBe(100_000);
@@ -264,9 +280,7 @@ describe("POST /api/rentals", () => {
       if (path === "/internal/machines") return [MACHINE];
       throw new h.ControllerError(503);
     });
-    const response = await postRentals(
-      request({ machineId: "pc-1", hours: 1, requestId: crypto.randomUUID() }),
-    );
+    const response = await postRentals(request(regularBody(1)));
     expect(response.status).toBe(503);
     expect(await payment(h.db!)).toMatchObject({ status: "pending", refunded_satang: 0 });
     expect(balance(h.db!)).toBe(99_000);

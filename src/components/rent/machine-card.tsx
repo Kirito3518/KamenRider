@@ -86,11 +86,14 @@ function BusyCountdown({
 export function MachineCard({
   machine,
   clockOffsetMs = 0,
+  promotionBadges = [],
   onSelect,
 }: {
   machine: RentalMachine;
   /** Server-minus-local clock (ms) from the live stream; keeps countdowns true. */
   clockOffsetMs?: number;
+  /** Active promotion labels that apply to this machine right now. */
+  promotionBadges?: string[];
   onSelect: (machine: RentalMachine, trigger: HTMLButtonElement) => void;
 }) {
   const available = machine.status === "available";
@@ -124,6 +127,15 @@ export function MachineCard({
         <CardTitle>
           <h2>{displayName}</h2>
         </CardTitle>
+        {promotionBadges.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {promotionBadges.map((label) => (
+              <Badge key={label} variant="secondary" className="max-w-full">
+                {label}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
       </CardHeader>
       <CardContent>
         <dl className="flex flex-col gap-2.5 text-xs sm:text-sm">

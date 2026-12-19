@@ -115,6 +115,25 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+const EMPTY_PROMOTIONS = {
+  discounts: [],
+  packages: [],
+  serverTimeUtc: "2026-12-19T12:00:00.000Z",
+  refreshAtUtc: null,
+};
+
+function machineFetch(
+  initialMachines: RentalMachine[],
+  promotions: unknown = EMPTY_PROMOTIONS,
+) {
+  return async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === "/api/rentals/promotions") return jsonResponse(promotions);
+    if (url === "/api/machines") return jsonResponse(initialMachines);
+    throw new Error(`unexpected fetch ${url}`);
+  };
+}
+
 function machinesEvent(machines: RentalMachine[], version: string) {
   return { machines, version, serverTimeUtc: new Date().toISOString() };
 }
@@ -135,7 +154,7 @@ describe("RentalBrowser realtime machine status", () => {
         role: "user",
       },
     };
-    fetchSpy = vi.fn(async () => jsonResponse([machine()]));
+    fetchSpy = vi.fn(machineFetch([machine()]));
     vi.stubGlobal("fetch", fetchSpy);
     MockEventSource.reset();
     vi.stubGlobal("EventSource", MockEventSource);
@@ -153,9 +172,12 @@ describe("RentalBrowser realtime machine status", () => {
 
     expect(await screen.findByTestId("machine-grid")).toBeDefined();
     expect(screen.getByText("PC ONE")).toBeDefined();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy.mock.calls[0][0]).toBe("/api/machines");
-    expect(fetchSpy.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
+    const machineCalls = fetchSpy.mock.calls.filter(([url]) => url === "/api/machines");
+    expect(machineCalls).toHaveLength(1);
+    expect(machineCalls[0][1]).toMatchObject({ cache: "no-store" });
+    expect(
+      fetchSpy.mock.calls.filter(([url]) => url === "/api/rentals/promotions"),
+    ).toHaveLength(1);
 
     const source = MockEventSource.latest();
     expect(source.url).toBe("/api/machines/stream");
@@ -218,8 +240,8 @@ describe("RentalBrowser realtime machine status", () => {
   });
 
   it("closes the dialog and warns when the selected machine disappears", async () => {
-    fetchSpy.mockImplementation(async () =>
-      jsonResponse([machine(), machine({ id: "pc-2", name: "PC TWO" })]),
+    fetchSpy.mockImplementation(
+      machineFetch([machine(), machine({ id: "pc-2", name: "PC TWO" })]),
     );
     render(<RentalBrowser />);
     await screen.findByText("PC ONE");
@@ -251,22 +273,28 @@ describe("RentalBrowser realtime machine status", () => {
     render(<RentalBrowser />);
 
     await screen.findByText("PC ONE");
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(
+      fetchSpy.mock.calls.filter(([url]) => url === "/api/machines"),
+    ).toHaveLength(1);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000);
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(
+      fetchSpy.mock.calls.filter(([url]) => url === "/api/machines"),
+    ).toHaveLength(2);
     expect(screen.getByText(/โหมดสำรอง/)).toBeDefined();
   });
 
   it("keeps the previous grid while a fallback poll fails (stale-while-error)", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     vi.stubGlobal("EventSource", undefined);
-    let calls = 0;
-    fetchSpy.mockImplementation(async () => {
-      calls += 1;
-      if (calls === 1) return jsonResponse([machine()]);
+    let machineCalls = 0;
+    fetchSpy.mockImplementation(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/rentals/promotions")
+        return jsonResponse(EMPTY_PROMOTIONS);
+      machineCalls += 1;
+      if (machineCalls === 1) return jsonResponse([machine()]);
       throw new Error("offline");
     });
     render(<RentalBrowser />);
@@ -304,5 +332,50 @@ describe("RentalBrowser realtime machine status", () => {
     });
     expect(fetchSpy.mock.calls.length).toBe(callsAfterUnmount);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows active discounts and eligible packages on machine cards", async () => {
+    fetchSpy.mockImplementation(
+      machineFetch([machine()], {
+        ...EMPTY_PROMOTIONS,
+        discounts: [
+          {
+            id: "discount-1",
+            name: "บ่ายลด 40%",
+            daysMask: 127,
+            startMinute: 0,
+            endMinute: 1_440,
+            discountPercent: 40,
+            allMachines: true,
+            machineIds: [],
+            enabled: true,
+            revision: 1,
+          },
+        ],
+        packages: [
+          {
+            id: "package-1",
+            name: "ราคาเหมา 5 ชม.",
+            hours: 5,
+            priceSatang: 19_900,
+            refundPolicy: "prorated",
+            daysMask: 127,
+            startMinute: 0,
+            endMinute: 1_440,
+            allMachines: true,
+            machineIds: [],
+            displayOrder: 0,
+            enabled: true,
+            revision: 1,
+          },
+        ],
+      }),
+    );
+    render(<RentalBrowser />);
+
+    expect(await screen.findByText("โปรโมชั่นวันนี้")).toBeDefined();
+    expect(screen.getAllByText("บ่ายลด 40% · ลด 40%").length).toBeGreaterThan(0);
+    expect(screen.getByText("ลดสูงสุด 40%")).toBeDefined();
+    expect(screen.getByText("แพ็กเกจ 5 ชม. · ฿199.00")).toBeDefined();
   });
 });

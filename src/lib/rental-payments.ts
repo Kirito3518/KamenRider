@@ -1,5 +1,22 @@
 import type Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
+import {
+  buildPackageQuote,
+  buildRegularQuote,
+  type PricedDiscountRule,
+} from "@/lib/rental-pricing";
+import {
+  listDiscountRulesForMachine,
+  resolvePackageSelection,
+} from "@/lib/rental-promotions";
+import { ensureRentalSchema } from "@/lib/rental-schema";
+import {
+  parseRentalPricingSelection,
+  type RentalPricingSelection,
+  type RentalRefundPolicy,
+} from "@/lib/rental-promotion-types";
+
+export { ensureRentalSchema } from "@/lib/rental-schema";
 
 /**
  * Rental payment records live in the auth database (the same SQLite file as the
@@ -15,6 +32,7 @@ export const RENTAL_HOUR_SECONDS = 3_600;
 export const MAX_RENTAL_HOURS = 24;
 
 export type RentalPaymentStatus = "pending" | "confirmed" | "rejected";
+export type RentalPricingMode = "regular" | "package";
 
 export type RentalPayment = {
   id: string;
@@ -34,6 +52,12 @@ export type RentalPayment = {
   settledAt: number | null;
   createdAt: number;
   updatedAt: number;
+  pricingMode: RentalPricingMode;
+  discountSatang: number;
+  packageId: string | null;
+  packageName: string | null;
+  packageRevision: number | null;
+  packageRefundPolicy: RentalRefundPolicy | null;
 };
 
 export type RentalPaymentErrorCode =
@@ -46,7 +70,10 @@ export type RentalPaymentErrorCode =
   | "machine-unavailable"
   | "controller-unavailable"
   | "account-not-found"
-  | "amount-overflow";
+  | "amount-overflow"
+  | "quote-changed"
+  | "package-unavailable"
+  | "package-changed";
 
 export class RentalPaymentError extends Error {
   readonly code: RentalPaymentErrorCode;
@@ -63,7 +90,8 @@ export class RentalPaymentError extends Error {
 const PAYMENT_COLUMNS =
   "id,user_id,machine_id,machine_name,hourly_price_satang,duration_seconds,amount_satang," +
   "extension_seconds,extension_satang,refunded_satang,status,reject_reason,refunded_at,refund_note," +
-  "settled_at,created_at,updated_at";
+  "settled_at,created_at,updated_at,pricing_mode,discount_satang,package_id,package_name," +
+  "package_revision,package_refund_policy";
 
 type PaymentRow = {
   id: string;
@@ -83,56 +111,13 @@ type PaymentRow = {
   settled_at: number | null;
   created_at: number;
   updated_at: number;
+  pricing_mode: RentalPricingMode;
+  discount_satang: number;
+  package_id: string | null;
+  package_name: string | null;
+  package_revision: number | null;
+  package_refund_policy: RentalRefundPolicy | null;
 };
-
-const schemaReady = new WeakSet<object>();
-
-export function ensureRentalSchema(database: Database.Database) {
-  if (schemaReady.has(database)) return;
-  database.exec(`
-    CREATE TABLE IF NOT EXISTS rental_payments (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL,
-      machine_id TEXT NOT NULL,
-      machine_name TEXT NOT NULL,
-      hourly_price_satang INTEGER NOT NULL CHECK(hourly_price_satang >= 100 AND hourly_price_satang % 100 = 0),
-      duration_seconds INTEGER NOT NULL CHECK(duration_seconds > 0 AND duration_seconds % 3600 = 0),
-      amount_satang INTEGER NOT NULL CHECK(amount_satang >= 0),
-      extension_seconds INTEGER NOT NULL DEFAULT 0 CHECK(extension_seconds >= 0 AND extension_seconds % 3600 = 0),
-      extension_satang INTEGER NOT NULL DEFAULT 0 CHECK(extension_satang >= 0),
-      refunded_satang INTEGER NOT NULL DEFAULT 0 CHECK(refunded_satang >= 0),
-      status TEXT NOT NULL CHECK(status IN ('pending','confirmed','rejected')),
-      reject_reason TEXT,
-      refunded_at INTEGER,
-      refund_note TEXT,
-      settled_at INTEGER,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS rental_payments_user ON rental_payments(user_id, created_at DESC);
-    CREATE INDEX IF NOT EXISTS rental_payments_unsettled ON rental_payments(settled_at) WHERE settled_at IS NULL;
-
-    CREATE TABLE IF NOT EXISTS rental_payment_requests (
-      userId TEXT NOT NULL,
-      requestKey TEXT NOT NULL,
-      fingerprint TEXT NOT NULL,
-      paymentId TEXT NOT NULL,
-      PRIMARY KEY(userId, requestKey)
-    );
-
-    CREATE TABLE IF NOT EXISTS rental_extension_payments (
-      id TEXT PRIMARY KEY,
-      payment_id TEXT NOT NULL REFERENCES rental_payments(id),
-      request_key TEXT NOT NULL,
-      additional_seconds INTEGER NOT NULL CHECK(additional_seconds > 0 AND additional_seconds % 3600 = 0),
-      amount_satang INTEGER NOT NULL CHECK(amount_satang >= 0),
-      status TEXT NOT NULL CHECK(status IN ('charged','released')),
-      created_at INTEGER NOT NULL,
-      UNIQUE(payment_id, request_key)
-    );
-  `);
-  schemaReady.add(database);
-}
 
 function toPayment(row: PaymentRow): RentalPayment {
   return {
@@ -153,6 +138,12 @@ function toPayment(row: PaymentRow): RentalPayment {
     settledAt: row.settled_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    pricingMode: row.pricing_mode,
+    discountSatang: row.discount_satang,
+    packageId: row.package_id,
+    packageName: row.package_name,
+    packageRevision: row.package_revision,
+    packageRefundPolicy: row.package_refund_policy,
   };
 }
 
@@ -262,7 +253,8 @@ export type ChargeRentalInput = {
   machineId: string;
   machineName: string;
   hourlyPriceSatang: number;
-  hours: number;
+  selection: RentalPricingSelection;
+  pricingFingerprint: string;
   requestId: string;
   now?: number;
 };
@@ -273,8 +265,93 @@ export type ChargeRentalResult = {
   repeated: boolean;
 };
 
+function pricingSelectionError() {
+  return new RentalPaymentError(
+    "invalid-request",
+    "ตัวเลือกราคาเช่าไม่ถูกต้อง",
+    400,
+  );
+}
+
+function assertPricingSelection(value: unknown): RentalPricingSelection {
+  const parsed = parseRentalPricingSelection(value);
+  if (!parsed) throw pricingSelectionError();
+  return parsed;
+}
+
+function assertPricingFingerprint(value: unknown) {
+  if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value))
+    throw pricingSelectionError();
+  return value;
+}
+
 /**
- * Charges the full booked duration up front and records the create request for
+ * Recomputes the authoritative quote at `now` inside the caller's transaction.
+ * Discount rules are read from the auth DB; package eligibility is rechecked
+ * for the machine and current Bangkok schedule.
+ */
+function resolveChargeQuote(
+  database: Database.Database,
+  input: {
+    machineId: string;
+    hourlyPriceSatang: number;
+    selection: RentalPricingSelection;
+    now: number;
+  },
+) {
+  if (input.selection.kind === "regular") {
+    const rules: PricedDiscountRule[] = listDiscountRulesForMachine(
+      database,
+      input.machineId,
+    ).map((rule) => ({
+      id: rule.id,
+      name: rule.name,
+      revision: rule.revision,
+      discountPercent: rule.discountPercent,
+      updatedAt: rule.updatedAt,
+      daysMask: rule.daysMask,
+      startMinute: rule.startMinute,
+      endMinute: rule.endMinute,
+    }));
+    return buildRegularQuote({
+      hourlyPriceSatang: input.hourlyPriceSatang,
+      hours: input.selection.hours,
+      startMs: input.now,
+      rules,
+    });
+  }
+  const resolved = resolvePackageSelection(database, {
+    packageId: input.selection.packageId,
+    packageRevision: input.selection.packageRevision,
+    machineId: input.machineId,
+    nowMs: input.now,
+  });
+  if (!resolved.ok) {
+    if (resolved.code === "package-changed")
+      throw new RentalPaymentError(
+        "package-changed",
+        "แพ็กเกจนี้ถูกแก้ไขแล้ว กรุณาตรวจสอบราคาและเงื่อนไขอีกครั้ง",
+        409,
+      );
+    throw new RentalPaymentError(
+      "package-unavailable",
+      "แพ็กเกจนี้ไม่เปิดให้ซื้อในวันเวลานี้หรือไม่สามารถใช้กับเครื่องนี้ได้",
+      409,
+    );
+  }
+  return buildPackageQuote({ pkg: resolved.rule, nowMs: input.now });
+}
+
+function requestFingerprintFor(
+  machineId: string,
+  selection: RentalPricingSelection,
+  pricingFingerprint: string,
+) {
+  return JSON.stringify({ machineId, selection, pricingFingerprint });
+}
+
+/**
+ * Charges the selected pricing plan up front and records the create request for
  * idempotent retries. The caller then creates the Controller lease with
  * `payment.id` as the idempotency key.
  */
@@ -283,12 +360,15 @@ export function chargeRental(database: Database.Database, input: ChargeRentalInp
   const userId = assertIdentifier(input.userId, "บัญชี");
   const machineId = assertIdentifier(input.machineId, "เครื่อง");
   const machineName = clampText(input.machineName, 128) || machineId;
-  const hours = assertRentalHours(input.hours);
   const price = assertHourlyPriceSatang(input.hourlyPriceSatang);
+  const selection = assertPricingSelection(input.selection);
+  const expectedFingerprint = assertPricingFingerprint(input.pricingFingerprint);
   const requestId = assertRequestKey(input.requestId);
-  const amountSatang = assertRentalAmount(price * hours);
-  const durationSeconds = hours * RENTAL_HOUR_SECONDS;
-  const fingerprint = JSON.stringify({ machineId, hours });
+  const fingerprint = requestFingerprintFor(
+    machineId,
+    selection,
+    expectedFingerprint,
+  );
   const now = input.now ?? Date.now();
 
   return database
@@ -310,13 +390,82 @@ export function chargeRental(database: Database.Database, input: ChargeRentalInp
         return { payment, balanceSatang: readBalance(database, userId), repeated: true };
       }
 
+      const quote = resolveChargeQuote(database, {
+        machineId,
+        hourlyPriceSatang: price,
+        selection,
+        now,
+      });
+      if (quote.pricingFingerprint !== expectedFingerprint)
+        throw new RentalPaymentError(
+          "quote-changed",
+          "ราคาหรือเงื่อนไขเปลี่ยนแล้ว กรุณาตรวจสอบยอดใหม่ก่อนยืนยัน",
+          409,
+        );
+
       const paymentId = randomUUID();
+      const durationSeconds =
+        quote.pricing.kind === "regular"
+          ? quote.pricing.hours * RENTAL_HOUR_SECONDS
+          : quote.pricing.hours * RENTAL_HOUR_SECONDS;
+      const amountSatang = assertRentalAmount(quote.totalSatang);
+      const baseDiscountSatang =
+        quote.pricing.kind === "regular" ? quote.discountSatang : 0;
+      const packageId =
+        quote.pricing.kind === "package" ? quote.pricing.packageId : null;
+      const packageName =
+        quote.pricing.kind === "package" ? quote.pricing.name : null;
+      const packageRevision =
+        quote.pricing.kind === "package" ? quote.pricing.packageRevision : null;
+      const packageRefundPolicy =
+        quote.pricing.kind === "package" ? quote.pricing.refundPolicy : null;
       database
         .prepare(
-          `INSERT INTO rental_payments(${PAYMENT_COLUMNS})
-           VALUES(?,?,?,?,?,?,?,0,0,0,'pending',NULL,NULL,NULL,NULL,?,?)`,
+          `INSERT INTO rental_payments(
+             id,user_id,machine_id,machine_name,hourly_price_satang,duration_seconds,
+             amount_satang,extension_seconds,extension_satang,refunded_satang,status,
+             reject_reason,refunded_at,refund_note,settled_at,created_at,updated_at,
+             pricing_mode,discount_satang,package_id,package_name,package_revision,
+             package_refund_policy
+           ) VALUES(?,?,?,?,?,?,?,0,0,0,'pending',NULL,NULL,NULL,NULL,?,?,?,?,?,?,?,?)`,
         )
-        .run(paymentId, userId, machineId, machineName, price, durationSeconds, amountSatang, now, now);
+        .run(
+          paymentId,
+          userId,
+          machineId,
+          machineName,
+          price,
+          durationSeconds,
+          amountSatang,
+          now,
+          now,
+          quote.pricing.kind,
+          baseDiscountSatang,
+          packageId,
+          packageName,
+          packageRevision,
+          packageRefundPolicy,
+        );
+      if (quote.pricing.kind === "regular") {
+        const insertSlot = database.prepare(
+          `INSERT INTO rental_payment_slots(
+             payment_id,slot_index,starts_at_ms,ends_at_ms,regular_satang,
+             discount_satang,charged_satang,applied_discounts
+           ) VALUES(?,?,?,?,?,?,?,?)`,
+        );
+        for (const slot of quote.pricing.slots) {
+          insertSlot.run(
+            paymentId,
+            slot.slotIndex,
+            Date.parse(slot.startsAtUtc),
+            Date.parse(slot.endsAtUtc),
+            slot.regularSatang,
+            slot.discountSatang,
+            slot.chargedSatang,
+            JSON.stringify(slot.discounts),
+          );
+        }
+      }
       database
         .prepare(
           "INSERT INTO rental_payment_requests(userId, requestKey, fingerprint, paymentId) VALUES(?,?,?,?)",
@@ -539,13 +688,142 @@ function proratedRefundSatang(paidSatang: number, unusedMs: number, paidMs: numb
   return Number((numerator * two + denominator) / (denominator * two));
 }
 
+type RefundComponent = {
+  durationMs: number;
+  amountSatang: number;
+  refundable: boolean;
+};
+
+type RefundCalculation = { refundSatang: number; note: string };
+
+function readRegularSlotComponents(
+  database: Database.Database,
+  payment: RentalPayment,
+): RefundComponent[] | null {
+  const rows = database
+    .prepare(
+      `SELECT starts_at_ms, ends_at_ms, charged_satang
+       FROM rental_payment_slots
+       WHERE payment_id = ?
+       ORDER BY slot_index ASC`,
+    )
+    .all(payment.id) as {
+    starts_at_ms: number;
+    ends_at_ms: number;
+    charged_satang: number;
+  }[];
+  if (rows.length === 0) return null;
+  let totalMs = 0;
+  let totalSatang = 0;
+  const components: RefundComponent[] = [];
+  for (const row of rows) {
+    const durationMs = row.ends_at_ms - row.starts_at_ms;
+    if (
+      !Number.isSafeInteger(durationMs) ||
+      durationMs <= 0 ||
+      !Number.isSafeInteger(row.charged_satang) ||
+      row.charged_satang < 0
+    )
+      return null;
+    totalMs += durationMs;
+    totalSatang += row.charged_satang;
+    components.push({
+      durationMs,
+      amountSatang: row.charged_satang,
+      refundable: true,
+    });
+  }
+  if (
+    totalMs !== payment.durationSeconds * 1_000 ||
+    totalSatang !== payment.amountSatang
+  )
+    return null;
+  return components;
+}
+
+function readExtensionComponents(
+  database: Database.Database,
+  payment: RentalPayment,
+): RefundComponent[] {
+  const rows = database
+    .prepare(
+      `SELECT additional_seconds, amount_satang
+       FROM rental_extension_payments
+       WHERE payment_id = ? AND status = 'charged'
+       ORDER BY created_at ASC, rowid ASC`,
+    )
+    .all(payment.id) as {
+    additional_seconds: number;
+    amount_satang: number;
+  }[];
+  const rowsMs = rows.reduce(
+    (total, row) => total + row.additional_seconds * 1_000,
+    0,
+  );
+  const rowsSatang = rows.reduce((total, row) => total + row.amount_satang, 0);
+  if (
+    rows.length > 0 &&
+    rowsMs === payment.extensionSeconds * 1_000 &&
+    rowsSatang === payment.extensionSatang
+  )
+    return rows.map((row) => ({
+      durationMs: row.additional_seconds * 1_000,
+      amountSatang: row.amount_satang,
+      refundable: true,
+    }));
+  if (payment.extensionSeconds > 0)
+    return [
+      {
+        durationMs: payment.extensionSeconds * 1_000,
+        amountSatang: payment.extensionSatang,
+        refundable: true,
+      },
+    ];
+  return [];
+}
+
+function componentRefund(
+  components: RefundComponent[],
+  usedMs: number,
+  unusedMs: number,
+): { refundSatang: number; policyBlocked: boolean } {
+  let remainingUsedMs = usedMs;
+  let refundSatang = 0;
+  let policyBlocked = false;
+  for (const component of components) {
+    const usedInComponent = Math.min(remainingUsedMs, component.durationMs);
+    remainingUsedMs -= usedInComponent;
+    const unusedInComponent = component.durationMs - usedInComponent;
+    if (unusedInComponent <= 0) continue;
+    if (component.refundable) {
+      refundSatang += proratedRefundSatang(
+        component.amountSatang,
+        unusedInComponent,
+        component.durationMs,
+      );
+    } else if (component.amountSatang > 0) {
+      policyBlocked = true;
+    }
+  }
+  void unusedMs;
+  return { refundSatang, policyBlocked };
+}
+
 /**
- * Refund rules: the whole charge is refunded when the lease never became active
- * (no start instant, or it ended at/before its start), otherwise the unused
- * fraction of the total paid window — base duration plus charged extension
- * seconds/satang — is prorated and rounded half-up to satang.
+ * Refund rules:
+ * - a lease that never started (or ended at/before its start) refunds all paid
+ *   money, including extensions and non-refundable packages;
+ * - regular bookings consume their hourly, discounted slots in order;
+ * - packages consume their fixed block first using the package refund policy;
+ * - extensions follow in purchase order and always refund unused paid time;
+ * - the legacy aggregate formula remains the fallback for old rows without a
+ *   slot ledger, preserving the previous behavior exactly.
  */
-function calculateRefund(payment: RentalPayment, lease: ControllerLeaseSnapshot) {
+function calculateRefund(
+  database: Database.Database,
+  payment: RentalPayment,
+  lease: ControllerLeaseSnapshot,
+): RefundCalculation {
   const paidSatang = payment.amountSatang + payment.extensionSatang;
   const paidSeconds = payment.durationSeconds + payment.extensionSeconds;
   if (paidSatang <= 0 || paidSeconds <= 0) return { refundSatang: 0, note: "" };
@@ -553,22 +831,75 @@ function calculateRefund(payment: RentalPayment, lease: ControllerLeaseSnapshot)
   const startedAt = lease.startsAtUtc ? Date.parse(lease.startsAtUtc) : Number.NaN;
   const endedAt = lease.endedAtUtc ? Date.parse(lease.endedAtUtc) : Number.NaN;
 
-  // The Controller records starts_at only once the lease actually starts, so a
-  // missing start instant (or an end at/before it) means nothing was consumed.
   if (!Number.isFinite(startedAt) || (Number.isFinite(endedAt) && endedAt <= startedAt))
     return { refundSatang: paidSatang, note: "คืนเต็มจำนวน เพราะเครื่องไม่พร้อมก่อนเริ่มเช่า" };
   if (!Number.isFinite(endedAt)) return { refundSatang: 0, note: "" };
 
-  const paidMs = paidSeconds * 1000;
+  const paidMs = paidSeconds * 1_000;
   const usedMs = Math.min(Math.max(endedAt - startedAt, 0), paidMs);
   const unusedMs = paidMs - usedMs;
   if (unusedMs <= 0) return { refundSatang: 0, note: "" };
-  const refundSatang = proratedRefundSatang(paidSatang, unusedMs, paidMs);
-  if (refundSatang <= 0) return { refundSatang: 0, note: "" };
-  return {
-    refundSatang,
-    note: `คืนตามเวลาที่ไม่ได้ใช้ ${formatUnusedDuration(unusedMs / 1000)}`,
-  };
+
+  const extensionComponents = readExtensionComponents(database, payment);
+  let baseComponents: RefundComponent[] | null;
+  if (payment.pricingMode === "package") {
+    baseComponents = [
+      {
+        durationMs: payment.durationSeconds * 1_000,
+        amountSatang: payment.amountSatang,
+        refundable: payment.packageRefundPolicy === "prorated",
+      },
+    ];
+  } else {
+    baseComponents = readRegularSlotComponents(database, payment);
+  }
+
+  const components = baseComponents
+    ? [...baseComponents, ...extensionComponents]
+    : null;
+  const componentsMs = components?.reduce(
+    (total, component) => total + component.durationMs,
+    0,
+  );
+  const componentsSatang = components?.reduce(
+    (total, component) => total + component.amountSatang,
+    0,
+  );
+
+  if (
+    !components ||
+    componentsMs !== paidMs ||
+    componentsSatang !== paidSatang
+  ) {
+    // Legacy fallback for rows predating the per-slot ledger.
+    const refundSatang = proratedRefundSatang(paidSatang, unusedMs, paidMs);
+    if (refundSatang <= 0) return { refundSatang: 0, note: "" };
+    return {
+      refundSatang,
+      note: `คืนตามเวลาที่ไม่ได้ใช้ ${formatUnusedDuration(unusedMs / 1_000)}`,
+    };
+  }
+
+  const { refundSatang, policyBlocked } = componentRefund(
+    components,
+    usedMs,
+    unusedMs,
+  );
+  if (refundSatang > 0) {
+    const unusedLabel = formatUnusedDuration(unusedMs / 1_000);
+    return {
+      refundSatang,
+      note: policyBlocked
+        ? `คืนตามเวลาที่ไม่ได้ใช้ ${unusedLabel} (ไม่คืนค่าแพ็กเกจตามนโยบาย)`
+        : `คืนตามเวลาที่ไม่ได้ใช้ ${unusedLabel}`,
+    };
+  }
+  if (policyBlocked)
+    return {
+      refundSatang: 0,
+      note: "ไม่คืนค่าแพ็กเกจเมื่อเริ่มใช้งานแล้วตามนโยบาย",
+    };
+  return { refundSatang: 0, note: "" };
 }
 
 export type SettleRentalsResult = { refundedSatang: number; refundedPayments: number };
@@ -616,7 +947,7 @@ export function settleRentalRefunds(
     // instant: leave the payment unsettled and settle it on a later read once
     // ended_at exists. A lease that never started keeps the full-refund path.
     if (!lease.endedAtUtc && lease.startsAtUtc) continue;
-    const { refundSatang, note } = calculateRefund(payment, lease);
+    const { refundSatang, note } = calculateRefund(database, payment, lease);
     let applied = 0;
     try {
       applied = database
@@ -627,7 +958,7 @@ export function settleRentalRefunds(
           const refundable = Math.min(refundSatang, paid - current.refundedSatang);
           const safeRefund = Math.max(0, refundable);
           const refundedAt = safeRefund > 0 ? now : null;
-          const refundNote = safeRefund > 0 ? note || null : null;
+          const refundNote = note || null;
           const result = database
             .prepare(
               `UPDATE rental_payments

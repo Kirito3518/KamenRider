@@ -41,6 +41,10 @@ function paymentInfo(payment: RentalPayment): LeasePaymentInfo {
     paidSatang,
     refundedSatang: payment.refundedSatang,
     extendable: payment.status === "confirmed" && payment.refundedSatang < paidSatang,
+    pricingMode: payment.pricingMode,
+    discountSatang: payment.discountSatang,
+    packageName: payment.packageName,
+    packageRefundPolicy: payment.packageRefundPolicy,
   };
 }
 

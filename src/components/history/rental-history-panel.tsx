@@ -360,6 +360,20 @@ export function RentalHistoryPanel({
                         <span className="block font-mono text-xs text-muted-foreground">
                           {entry.rentalId}
                         </span>
+                        {entry.pricingMode === "package" || (entry.discountSatang ?? 0) > 0 ? (
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            {entry.pricingMode === "package" ? (
+                              <Badge variant="secondary">
+                                แพ็กเกจ {formatRentalDuration(entry.bookedSeconds)}
+                              </Badge>
+                            ) : null}
+                            {(entry.discountSatang ?? 0) > 0 ? (
+                              <Badge variant="outline">
+                                ลด {formatBalance(entry.discountSatang ?? 0)}
+                              </Badge>
+                            ) : null}
+                          </span>
+                        ) : null}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">
                         {entry.startsAtUtc
