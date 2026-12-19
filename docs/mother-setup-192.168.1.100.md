@@ -352,6 +352,17 @@ C:\Users\PC\Desktop\KamanRider\C:\ProgramData\KamenRaider\mother\controller-root
 ### `The Controller database directory must have a protected DACL`
 รัน Bootstrap ซ้ำ (หัวข้อ 6) แล้วรัน Configure อีกครั้ง
 
+### Controller ขึ้นไม่สำเร็จ: `Untrusted principal 'S-1-5-…' has write … on 'C:\KamenRaider'` หรือ `The restore epoch sidecar owner or DACL is not protected`
+Controller ตรวจ ACL แบบ fail-closed: **ห้ามให้ user `PC` มีสิทธิ์เขียนบน `C:\KamenRaider`, `C:\KamenRaider\Data` หรือ `controller.sqlite.restore-epoch`** และห้ามรัน `Controller.exe` เอง/ผ่าน PM2 ในนาม user — ต้องรันผ่าน scheduled task `KamenRaider Controller` (SYSTEM) เท่านั้น ถ้าเผลอให้สิทธิ์/รันเองแล้วขึ้น error นี้ ให้แก้:
+```powershell
+# ตัวอย่าง: เอา user PC ออกจาก C:\KamenRaider (ปรับชื่อเครื่องถ้าไม่ใช่ DESKTOP-S4BGS8G)
+icacls C:\KamenRaider /remove "$env:COMPUTERNAME\PC"
+# sidecar ต้องเป็นของ SYSTEM + DACL protected (SYSTEM/Administrators เท่านั้น)
+icacls C:\KamenRaider\Data\controller.sqlite.restore-epoch /setowner "NT AUTHORITY\SYSTEM"
+icacls C:\KamenRaider\Data\controller.sqlite.restore-epoch /inheritance:r /grant:r "NT AUTHORITY\SYSTEM:(F)" "BUILTIN\Administrators:(F)"
+```
+จากนั้น `Start-ScheduledTask -TaskName 'KamenRaider Boot Guard'` (จะ start Controller → ack quarantine → start Web) แล้วดู `service-guard.log`
+
 ### Controller ไม่ขึ้น / พอร์ตชน
 ดู process ด้วยคำสั่งในหัวข้อ 7 แล้ว `Stop-Process` หรือรันซ้ำด้วย `-Force`
 
@@ -389,6 +400,7 @@ Get-Content .\C:\ProgramData\KamenRaider\mother\web-dev.log -Tail 50
 ```
 
 4. สาเหตุที่พบบ่อย:
+- **อย่ารัน web ผ่าน PM2 ซ้อนกับ scheduled task `KamenRaider Web`** — ทั้งคู่ฟังพอร์ต 3000 จะได้ `EADDRINUSE`; production ใช้ `KamenRaider Web` (SYSTEM) ตัวเดียว ถ้าเคยตั้ง PM2 ไว้ให้ `pm2 stop kamanrider-web` / `pm2 delete kamanrider-web`
 - `Port 3000 is in use` → ปิด process เดิม (หัวข้อ 7)
 - `Cannot find module 'next'` / module หาย → `pnpm install --frozen-lockfile`
 - `EPERM`/`EACCES` ที่ `.next` → ปิด node ทั้งหมดแล้วลบโฟลเดอร์ `.next` (`Remove-Item .next -Recurse -Force -ErrorAction SilentlyContinue`) แล้ว start ใหม่
@@ -405,12 +417,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\agent\dev\Configur
 
 ### Controller restart / reboot แล้ว Agent sync ไม่ได้ (409)
 Controller ออกแบบให้ **restart ทุกครั้งที่ยังมี DB เดิม → เข้า global restore quarantine** (sync 409, เช่า/สั่งงานไม่ได้)
-มี 2 ทางเลือก:
 
-**A) เก็บข้อมูลเครื่องไว้ (แนะนำ)** — acknowledge การ restart โดยไม่ล้าง DB:
+**ตอนนี้มีระบบกู้ตอนบูตอัตโนมัติแล้ว** (scheduled tasks, รันเป็น SYSTEM):
+- `KamenRaider Boot Guard` — trigger **At startup**: รอ Controller healthy (start `KamenRaider Controller` ให้ถ้ายังไม่รัน) → รัน `Acknowledge-ControllerRestart.ps1 -RepoRoot C:\Users\PC\Desktop\KamenRider` (ทำ verified online backup แล้วเคลียร์ quarantine) → start `KamenRaider Web` ถ้าพอร์ต 3000 ยังไม่ตอบ → เขียน log ที่ `C:\ProgramData\KamenRaider\logs\service-guard.log`
+- `KamenRaider Guard` — trigger **ทุก 2 นาที**: ถ้า Controller healthy จะเรียก ack helper ซ้ำ (no-op ถ้าไม่ติด quarantine) ไว้กู้กรณี Controller crash-restart เอง; **ไม่ start/stop service** จึงไม่ชนกับ deploy/maintenance
+- `KamenRaider Controller` / `KamenRaider Web` — boot trigger + StartWhenAvailable + restart 3 ครั้ง/1 นาที
+- source ของ guard script อยู่ใน repo: `scripts/agent/dev/Service-Guard.ps1` (คัดลอกไปที่ `C:\ProgramData\KamenRaider\mother\Service-Guard.ps1`)
+
+ถ้า reboot/ไฟดับแล้วยังไม่ขึ้นเอง ให้ดู `C:\ProgramData\KamenRaider\logs\service-guard.log`, scheduled tasks (`Get-ScheduledTask -TaskName 'KamenRaider*'`) และ Event Log `Application` source `.NET Runtime` ก่อน
+
+**A) เก็บข้อมูลเครื่องไว้ (แนะนำ)** — manual fallback ถ้า guard ไม่ได้ทำงาน:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\KamenRaider\mother\Acknowledge-ControllerRestart.ps1
 ```
+(หรือ `scripts\agent\dev\Acknowledge-ControllerRestart.ps1 -RepoRoot C:\Users\PC\Desktop\KamenRider`)
 สคริปต์จะสำรอง DB (verified online backup) → เคลียร์ quarantine บน DB จริง → machine list ยังอยู่ครบ, Agent sync กลับมาภายในไม่กี่วินาที (เฉพาะกรณี restart/ไฟดับ ไม่ใช่ restore/rollback)
 
 **B) ล้าง DB เริ่มใหม่** (ถ้า DB เสียหรือต้องการเริ่มสะอาด):
